@@ -1,0 +1,23 @@
+---
+description: PostgreSQL schema and query conventions for RideWise
+globs: database/**/*.sql,server/src/models/**/*.js
+alwaysApply: false
+---
+
+# Database — PostgreSQL
+
+## Schema
+- Source of truth is database/schema.sql. Any model change must be reflected there first, then in models/*.js.
+- Tables: users, ride_searches, ride_results — match column names exactly as listed in README.md's Database Tables section (e.g. ride_results.recommendation_score, not score or rec_score).
+- Use snake_case for all table/column names. Use camelCase only in JS-side model return objects if needed — map explicitly, don't rely on pg's default casing.
+- Every table gets an id (SERIAL/UUID primary key) and created_at (TIMESTAMP DEFAULT NOW()).
+- Foreign keys: ride_searches.user_id → users.id, ride_results.search_id → ride_searches.id. Add ON DELETE CASCADE where a child row is meaningless without its parent.
+
+## Queries
+- Parameterized queries only ($1, $2...).
+- Keep one model file per table (user.model.js, rideSearch.model.js, rideResult.model.js) — each exports functions like create, findById, findBySearchId, not generic query builders.
+- Multi-row inserts (e.g. saving all ride_results for one search) should use a single batched query, not a loop of individual INSERTs.
+
+## Migrations / seed
+- If schema.sql changes, update seed.sql to stay consistent with it in the same edit.
+- Never run destructive schema changes (DROP TABLE, DROP COLUMN) without flagging it explicitly and waiting for confirmation.

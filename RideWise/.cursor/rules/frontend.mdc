@@ -1,0 +1,35 @@
+---
+description: React/Vite/Tailwind frontend conventions for RideWise
+globs: client/src/**/*.jsx,client/src/**/*.js
+alwaysApply: false
+---
+
+# Frontend — React + Vite + Tailwind
+
+## Components
+- Functional components + hooks only. No class components.
+- One component per file, named export matching the filename.
+- Keep components in components/ presentational (props in, JSX out). Data fetching lives in services/ (Axios calls) or hooks/, not inside components directly.
+- Pages (pages/*.jsx) compose components + hooks; they don't contain raw fetch/axios calls themselves.
+
+## State
+- Local UI state: useState/useReducer.
+- Cross-page state (e.g. current search, selected preference): React Context (context/), not prop drilling more than 2 levels.
+- Don't introduce Redux/Zustand/etc. unless explicitly asked.
+
+## Styling
+- Tailwind utility classes only — no separate CSS files unless a utility can't express it.
+- Keep class lists readable: layout → spacing → typography → color → state (hover:/focus:) ordering.
+- Reuse existing color/spacing scale from tailwind.config.js — don't introduce arbitrary values (e.g. `w-[123px]`) unless there's no existing token that fits.
+
+## API calls
+- All backend calls go through services/ (e.g. services/rides.js) wrapping Axios — components never call axios directly.
+- Base URL comes from an env var (import.meta.env.VITE_API_URL), never hardcoded http://localhost:5000.
+- Match request/response shapes exactly as documented in README.md's API Endpoints section.
+
+## Map (Leaflet)
+- All map logic isolated in components/map/ — pages just render <RideMap ... /> with props, no direct Leaflet calls in pages.
+
+## Behavior
+- Be concise, don't over-explain standard JSX/hook patterns.
+- If a UI change is purely cosmetic, don't restructure component logic alongside it — separate concerns into separate edits.

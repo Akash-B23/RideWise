@@ -1,0 +1,27 @@
+---
+description: RideWise core stack and non-negotiable project rules — always loaded
+globs:
+alwaysApply: true
+---
+
+# RideWise — Stack
+
+Full-stack ride comparison app. React (Vite) frontend, Express (Node.js) backend, PostgreSQL database.
+
+- Frontend: React + Vite + Tailwind CSS + React Router + Axios + Leaflet/React-Leaflet
+- Backend: Node.js + Express + node-postgres (pg) — plain JS unless a file is already .ts
+- Database: PostgreSQL, raw SQL via `pg` (no ORM unless explicitly asked)
+- Package manager: npm
+
+## Non-negotiables
+- Never invent npm packages or API methods — check package.json / node_modules before importing.
+- Never delete or overwrite .env, package.json, or schema.sql without explicit confirmation.
+- Match the existing folder structure in README.md exactly — don't invent new top-level folders.
+- Keep provider logic (Uber/Ola/Rapido) isolated in server/src/services/providers/ — never mix provider-specific logic into controllers or the recommendation engine.
+- The recommendation engine (server/src/recommendation/) must stay pure/stateless — no DB or HTTP calls inside scoring.js.
+
+## Behavior
+- Be concise. Don't explain standard code patterns unless asked.
+- Before a multi-file refactor, note it explicitly so I can checkpoint with git first.
+- If a solution is effectively identical to existing code, say so instead of rewriting it.
+- Ask before adding a new dependency.

@@ -1,0 +1,543 @@
+# 🚖 RideWise – Intelligent Multi-Provider Fare Recommendation System
+
+RideWise is a smart ride comparison and recommendation platform that helps users find the most suitable ride across multiple ride-hailing providers such as Uber, Ola, and Rapido.
+
+Instead of manually opening multiple apps to compare fares and waiting times, RideWise aggregates ride information, analyzes multiple factors, and recommends the best ride based on user preferences.
+
+---
+
+# 📌 Features
+
+- 📍 Search rides using pickup and destination locations
+- 🚕 Compare rides from multiple providers
+- 💰 Compare fares
+- ⏱️ Compare estimated arrival time (ETA)
+- 🚗 View vehicle types
+- ⭐ Compare provider ratings
+- 📊 Rank all ride options
+- 🧠 Intelligent recommendation engine
+- 💡 Explanation for every recommendation
+- 📝 Store ride search history
+- 🗺️ Interactive map using Leaflet
+
+---
+
+# 🖼️ Screenshots
+
+> Add screenshots once the application is completed.
+
+```
+docs/
+    home.png
+    comparison.png
+    recommendation.png
+```
+
+---
+
+# 🏗️ System Architecture
+
+```
+                 +----------------------+
+                 |      React App       |
+                 |  Tailwind + Leaflet  |
+                 +----------+-----------+
+                            |
+                            |
+                       REST API
+                            |
+                            v
+                 +----------------------+
+                 |   Express Backend    |
+                 |     (Node.js)        |
+                 +----------+-----------+
+                            |
+              -------------------------------
+              |              |              |
+              v              v              v
+         Uber Provider   Ola Provider   Rapido Provider
+        (API/Mock Data) (API/Mock Data)(API/Mock Data)
+              \             |            /
+               \            |           /
+                -------------+----------
+                             |
+                             v
+               Recommendation Engine
+                             |
+                             v
+                     PostgreSQL Database
+```
+
+---
+
+# 🛠️ Tech Stack
+
+## Frontend
+
+- React.js
+- Vite
+- Tailwind CSS
+- React Router
+- Axios
+- Leaflet.js
+- React Leaflet
+
+---
+
+## Backend
+
+- Node.js
+- Express.js
+- Express REST API
+- Postgres.js / node-postgres (pg)
+- JavaScript (or TypeScript)
+
+---
+
+## Database
+
+- PostgreSQL
+
+---
+
+## APIs
+
+- OpenStreetMap
+- OpenRouteService
+- Ride Provider APIs / Simulated Provider Data
+
+---
+
+# 📂 Project Structure
+
+```
+RideWise/
+│
+├── .cursor/
+│   └── rules/                     # Cursor AI project rules (auto-loaded)
+│       ├── stack.mdc              # always applied — stack + non-negotiables
+│       ├── backend.mdc            # scoped to server/**
+│       ├── frontend.mdc           # scoped to client/src/**
+│       └── database.mdc           # scoped to database/** and models/**
+│
+├── client/                        # React Frontend
+│   ├── public/
+│   ├── src/
+│   │   ├── assets/
+│   │   ├── components/
+│   │   │   ├── common/
+│   │   │   ├── map/
+│   │   │   │   └── RideMap.jsx
+│   │   │   ├── rideCard/
+│   │   │   │   └── RideCard.jsx
+│   │   │   └── comparisonTable/
+│   │   │       └── ComparisonTable.jsx
+│   │   ├── pages/
+│   │   │   ├── Home.jsx
+│   │   │   ├── Compare.jsx
+│   │   │   ├── Recommendation.jsx
+│   │   │   └── History.jsx
+│   │   ├── services/               # Axios API calls
+│   │   │   ├── api.js               # Axios instance + base URL
+│   │   │   ├── rides.js
+│   │   │   └── history.js
+│   │   ├── hooks/
+│   │   ├── context/
+│   │   │   └── RideSearchContext.jsx
+│   │   ├── utils/
+│   │   ├── App.jsx
+│   │   └── main.jsx
+│   ├── .env.example                 # VITE_API_URL=http://localhost:5000
+│   ├── index.html
+│   ├── package.json
+│   ├── tailwind.config.js
+│   └── vite.config.js
+│
+├── server/                        # Express (Node.js) Backend
+│   ├── src/
+│   │   ├── config/
+│   │   │   ├── db.js               # PostgreSQL connection/pool
+│   │   │   └── env.js
+│   │   ├── routes/
+│   │   │   ├── rides.routes.js
+│   │   │   ├── history.routes.js
+│   │   │   ├── providers.routes.js
+│   │   │   └── recommendation.routes.js
+│   │   ├── controllers/
+│   │   │   ├── rides.controller.js
+│   │   │   ├── history.controller.js
+│   │   │   ├── providers.controller.js
+│   │   │   └── recommendation.controller.js
+│   │   ├── services/
+│   │   │   ├── providers/
+│   │   │   │   ├── uber.service.js
+│   │   │   │   ├── ola.service.js
+│   │   │   │   ├── rapido.service.js
+│   │   │   │   └── __mocks__/
+│   │   │   │       ├── uber.mock.json
+│   │   │   │       ├── ola.mock.json
+│   │   │   │       └── rapido.mock.json
+│   │   │   └── geolocation.service.js
+│   │   ├── recommendation/
+│   │   │   ├── scoring.js          # Weighted scoring algorithm
+│   │   │   └── weights.js          # Preference weight presets
+│   │   ├── models/
+│   │   │   ├── user.model.js
+│   │   │   ├── rideSearch.model.js
+│   │   │   └── rideResult.model.js
+│   │   ├── middlewares/
+│   │   │   ├── errorHandler.js
+│   │   │   ├── asyncHandler.js
+│   │   │   └── validateRequest.js
+│   │   ├── utils/
+│   │   ├── app.js                  # Express app setup
+│   │   └── server.js               # Entry point
+│   ├── .env.example
+│   └── package.json
+│
+├── database/
+│   ├── schema.sql
+│   └── seed.sql
+│
+├── docs/
+│   ├── api-contract.md             # request/response shapes for every endpoint
+│   ├── home.png
+│   ├── comparison.png
+│   └── recommendation.png
+│
+├── README.md
+└── .gitignore
+```
+
+---
+
+# ⚙️ Installation
+
+## 1. Clone the Repository
+
+```bash
+git clone https://github.com/yourusername/RideWise.git
+
+cd RideWise
+```
+
+---
+
+## 2. Frontend Setup
+
+```bash
+cd client
+
+npm install
+
+npm run dev
+```
+
+Frontend runs at
+
+```
+http://localhost:5173
+```
+
+---
+
+## 3. Backend Setup
+
+```bash
+cd server
+
+npm install
+```
+
+Create a `.env` file in `server/` (see `.env.example`) with your PostgreSQL credentials:
+
+```
+PORT=5000
+DATABASE_URL=postgresql://username:password@localhost:5432/ridewise
+```
+
+Run the Express server
+
+```bash
+npm run dev
+```
+
+(or `npm start` for production)
+
+Backend runs at
+
+```
+http://localhost:5000
+```
+
+---
+
+## 4. PostgreSQL Setup
+
+Create database
+
+```sql
+CREATE DATABASE ridewise;
+```
+
+Update database credentials inside
+
+```
+server/.env
+```
+
+Run the schema
+
+```bash
+psql -U username -d ridewise -f database/schema.sql
+```
+
+Optionally seed sample data
+
+```bash
+psql -U username -d ridewise -f database/seed.sql
+```
+
+---
+
+# 🚀 How It Works
+
+1. User enters pickup location.
+2. User enters destination.
+3. User selects a preference:
+   - Cheapest
+   - Fastest
+   - Balanced
+4. Backend fetches ride information from providers.
+5. Recommendation engine scores every ride.
+6. Best ride is recommended.
+7. User can view complete comparison.
+
+---
+
+# 🧠 Recommendation Algorithm
+
+Each ride receives a weighted score.
+
+```
+Score =
+(w₁ × Fare Score)
++
+(w₂ × ETA Score)
++
+(w₃ × Availability Score)
++
+(w₄ × Rating Score)
+```
+
+Where
+
+- **w₁** → Fare Weight
+- **w₂** → ETA Weight
+- **w₃** → Availability Weight
+- **w₄** → Rating Weight
+
+Different user preferences use different weights.
+
+Example
+
+### Cheapest
+
+```
+Fare         60%
+ETA          20%
+Rating       10%
+Availability 10%
+```
+
+### Fastest
+
+```
+ETA          60%
+Fare         20%
+Rating       10%
+Availability 10%
+```
+
+### Balanced
+
+```
+Fare         35%
+ETA          35%
+Rating       15%
+Availability 15%
+```
+
+The ride with the highest score is recommended.
+
+---
+
+# 📊 Example
+
+| Provider | Fare | ETA | Rating |
+|-----------|------|-----|--------|
+| Uber | ₹220 | 3 min | 4.8 |
+| Ola | ₹180 | 10 min | 4.5 |
+| Rapido | ₹195 | 5 min | 4.7 |
+
+### Recommendation
+
+**Rapido**
+
+Reason:
+
+- Only ₹15 more than the cheapest option
+- Saves 5 minutes compared to Ola
+- High provider rating
+
+---
+
+# 💾 Database Tables
+
+## Users
+
+```
+id
+name
+email
+password
+created_at
+```
+
+---
+
+## Ride Searches
+
+```
+id
+user_id
+pickup
+destination
+preference
+created_at
+```
+
+---
+
+## Ride Results
+
+```
+id
+search_id
+provider
+fare
+eta
+rating
+availability
+vehicle_type
+recommendation_score
+```
+
+---
+
+# 📡 API Endpoints
+
+## Search Rides
+
+```
+POST /api/rides/search
+```
+
+Request
+
+```json
+{
+  "pickup": "Anna Nagar",
+  "destination": "T Nagar",
+  "preference": "balanced"
+}
+```
+
+---
+
+## Ride History
+
+```
+GET /api/history
+```
+
+---
+
+## Providers
+
+```
+GET /api/providers
+```
+
+---
+
+## Recommendation Details
+
+```
+GET /api/recommendation/:id
+```
+
+---
+
+# 🎯 Functional Requirements
+
+- Enter pickup location
+- Enter destination
+- Retrieve rides from multiple providers
+- Compare fares
+- Compare ETA
+- Rank rides
+- Recommend the best ride
+- Explain recommendation
+- Store search history
+
+---
+
+# 📈 Future Enhancements
+
+- Live integration with Uber API
+- Live integration with Ola API
+- Live integration with Rapido API
+- Dynamic surge pricing prediction
+- Machine Learning recommendation model
+- Personalized recommendations
+- Driver tracking
+- Ride booking
+- Online payments
+- Price prediction
+- Push notifications
+- Ride demand forecasting
+
+---
+
+# 📖 Learning Objectives
+
+This project demonstrates concepts including:
+
+- Full Stack Development
+- REST APIs
+- React State Management
+- Express (Node.js) Backend Development
+- PostgreSQL
+- Recommendation Systems
+- Weighted Scoring Algorithms
+- API Integration
+- Geolocation Services
+- Map Visualization
+- Clean Architecture
+
+---
+
+# 👨‍💻 Author
+
+**Akash B**
+
+Built as a final-year academic project to explore intelligent recommendation systems and full-stack web development.
+
+---
+
+# 📄 License
+
+This project is intended for educational purposes.
+
+Feel free to modify and extend it for learning.

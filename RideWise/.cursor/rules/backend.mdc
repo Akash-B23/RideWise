@@ -1,0 +1,33 @@
+---
+description: Express/Node backend conventions for RideWise
+globs: server/**/*.js,server/**/*.ts
+alwaysApply: false
+---
+
+# Backend — Express (Node.js)
+
+## Structure
+- Routes only define paths + call controllers. No business logic in routes/*.routes.js.
+- Controllers handle req/res + call services/models. No raw SQL in controllers.
+- Services contain business logic (provider calls, geolocation, scoring orchestration).
+- Models contain all SQL queries for a table, using the shared pg pool from config/db.js.
+- Every new route needs: a route file entry, a controller function, and input validation via middlewares/validateRequest.js.
+
+## Error handling
+- Never silently swallow errors. Always pass errors to next(err) or throw, caught by middlewares/errorHandler.js.
+- Provider service calls (Uber/Ola/Rapido mocks) should fail gracefully — if one provider errors, return partial results from the others, don't fail the whole /api/rides/search request.
+- Error responses: `{ "error": { "message": "...", "code": "..." } }` — consistent shape everywhere.
+
+## Database
+- Use parameterized queries only (`$1, $2...`) — never string-concatenate SQL.
+- Use the shared pool from config/db.js — don't create new pg.Pool() instances elsewhere.
+- Wrap multi-step writes (e.g. creating a ride_search + its ride_results) in a transaction.
+
+## API conventions
+- All endpoints prefixed with /api.
+- Success responses: `{ "data": ... }`. Match the shapes already documented in README.md's API Endpoints section — don't rename fields (pickup, destination, preference, fare, eta, rating, availability, vehicle_type, recommendation_score) without updating README.md too.
+- Async route handlers must be wrapped (e.g. asyncHandler) so rejected promises reach the error middleware.
+
+## Environment
+- All secrets/config via process.env, loaded through config/env.js. Never hardcode DB credentials or ports.
+- Add any new required env var to server/.env.example immediately.
