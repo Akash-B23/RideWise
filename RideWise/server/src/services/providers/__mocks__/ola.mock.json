@@ -1,0 +1,23 @@
+[
+  {
+    "fare": 129.0,
+    "eta": 7,
+    "rating": 4.4,
+    "availability": true,
+    "vehicle_type": "Mini"
+  },
+  {
+    "fare": 179.0,
+    "eta": 6,
+    "rating": 4.5,
+    "availability": true,
+    "vehicle_type": "Sedan"
+  },
+  {
+    "fare": 84.0,
+    "eta": 11,
+    "rating": 4.2,
+    "availability": false,
+    "vehicle_type": "Bike"
+  }
+]

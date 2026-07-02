@@ -1,0 +1,23 @@
+[
+  {
+    "fare": 149.0,
+    "eta": 5,
+    "rating": 4.7,
+    "availability": true,
+    "vehicle_type": "Go"
+  },
+  {
+    "fare": 219.0,
+    "eta": 4,
+    "rating": 4.8,
+    "availability": true,
+    "vehicle_type": "Premier"
+  },
+  {
+    "fare": 94.0,
+    "eta": 8,
+    "rating": 4.5,
+    "availability": true,
+    "vehicle_type": "Auto"
+  }
+]

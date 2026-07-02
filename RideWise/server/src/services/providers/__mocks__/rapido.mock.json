@@ -1,0 +1,23 @@
+[
+  {
+    "fare": 74.0,
+    "eta": 10,
+    "rating": 4.6,
+    "availability": true,
+    "vehicle_type": "Bike"
+  },
+  {
+    "fare": 109.0,
+    "eta": 7,
+    "rating": 4.4,
+    "availability": true,
+    "vehicle_type": "Auto"
+  },
+  {
+    "fare": 194.0,
+    "eta": 5,
+    "rating": 4.7,
+    "availability": true,
+    "vehicle_type": "Cab"
+  }
+]
