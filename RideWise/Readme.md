@@ -126,6 +126,10 @@ RideWise/
 │   │   ├── assets/
 │   │   ├── components/
 │   │   │   ├── common/
+│   │   │   ├── layout/
+│   │   │   │   ├── Navbar.jsx
+│   │   │   │   ├── Footer.jsx
+│   │   │   │   └── Layout.jsx
 │   │   │   ├── map/
 │   │   │   │   └── RideMap.jsx
 │   │   │   ├── rideCard/
@@ -133,10 +137,12 @@ RideWise/
 │   │   │   └── comparisonTable/
 │   │   │       └── ComparisonTable.jsx
 │   │   ├── pages/
+│   │   │   ├── Landing.jsx
 │   │   │   ├── Home.jsx
 │   │   │   ├── Compare.jsx
 │   │   │   ├── Recommendation.jsx
-│   │   │   └── History.jsx
+│   │   │   ├── History.jsx
+│   │   │   └── NotFound.jsx
 │   │   ├── services/               # Axios API calls
 │   │   │   ├── api.js               # Axios instance + base URL
 │   │   │   ├── rides.js
