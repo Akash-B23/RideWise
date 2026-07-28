@@ -3,3 +3,9 @@ node_modules/
 dist/
 .DS_Store
 *.log
+ml-service/models/*.pkl
+ml-service/training/data/*.csv
+__pycache__/
+*.pyc
+.venv/
+venv/

@@ -24,9 +24,17 @@ function validateEnv() {
 
 validateEnv();
 
+const mlTimeoutMs = Number(process.env.ML_TIMEOUT_MS || 3000);
+
 const env = {
   port: Number(process.env.PORT),
   databaseUrl: process.env.DATABASE_URL,
+  mlServiceUrl: (process.env.ML_SERVICE_URL || 'http://localhost:8000').replace(
+    /\/$/,
+    ''
+  ),
+  mlTimeoutMs:
+    Number.isInteger(mlTimeoutMs) && mlTimeoutMs > 0 ? mlTimeoutMs : 3000,
 };
 
 module.exports = { env };

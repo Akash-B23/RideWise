@@ -1,0 +1,29 @@
+---
+description: FastAPI ML prediction microservice conventions for RideWise
+globs: ml-service/**/*
+alwaysApply: false
+---
+
+# ML Service — FastAPI + scikit-learn
+
+## Layout
+- Serving code lives in `app/` (`main.py`, `model.py`, `schemas.py`). Training lives in `training/` — keep them separate.
+- `app/main.py` loads a pre-trained pickle at startup and serves predictions. Never train or fit on the request path.
+- Model artifact: `models/saved_model.pkl` produced by `training/train_model.py`.
+
+## API
+- `GET /health` — liveness.
+- `POST /predict` — body: `{ provider, pickup_zone, drop_zone, distance_km, hour_of_day, day_of_week }` → `{ predicted_fare, predicted_eta }`.
+- Use Pydantic schemas in `schemas.py`. Invalid input must return 422, not crash.
+
+## Training
+- `generate_dataset.py` writes synthetic `training/data/historical_rides.csv`.
+- `train_model.py` trains GradientBoosting or RandomForest regressors for fare + ETA and saves the pickle.
+- Encode categoricals the same way in train and serve.
+
+## Dependencies
+- Don't invent pip packages — check `requirements.txt` first; ask before adding deps.
+- Never delete or overwrite `requirements.txt` without confirmation.
+
+## Behavior
+- Be concise. Prefer small, testable changes. After training/serving changes, verify `/health` and `/predict` before wiring Node.

@@ -94,6 +94,14 @@ docs/
 
 ---
 
+## ML Service
+
+- Python + FastAPI
+- scikit-learn (Gradient Boosting regressors for fare + ETA)
+- Offline training (`ml-service/training/`), served on port `8000`
+
+---
+
 ## Database
 
 - PostgreSQL
@@ -105,6 +113,7 @@ docs/
 - OpenStreetMap
 - OpenRouteService
 - Ride Provider APIs / Simulated Provider Data
+- RideWise ML prediction service (`POST /predict`)
 
 ---
 
@@ -118,7 +127,8 @@ RideWise/
 │       ├── stack.mdc              # always applied — stack + non-negotiables
 │       ├── backend.mdc            # scoped to server/**
 │       ├── frontend.mdc           # scoped to client/src/**
-│       └── database.mdc           # scoped to database/** and models/**
+│       ├── database.mdc           # scoped to database/** and models/**
+│       └── ml-service.mdc         # scoped to ml-service/**
 │
 ├── client/                        # React Frontend
 │   ├── public/
@@ -183,7 +193,9 @@ RideWise/
 │   │   │   │       ├── uber.mock.json
 │   │   │   │       ├── ola.mock.json
 │   │   │   │       └── rapido.mock.json
-│   │   │   └── geolocation.service.js
+│   │   │   ├── geolocation.service.js
+│   │   │   ├── mlClient.js          # FastAPI /predict client
+│   │   │   └── rides.service.js
 │   │   ├── recommendation/
 │   │   │   ├── scoring.js          # Weighted scoring algorithm
 │   │   │   └── weights.js          # Preference weight presets
@@ -200,6 +212,19 @@ RideWise/
 │   │   └── server.js               # Entry point
 │   ├── .env.example
 │   └── package.json
+│
+├── ml-service/                    # FastAPI fare/ETA prediction
+│   ├── app/
+│   │   ├── main.py
+│   │   ├── model.py
+│   │   └── schemas.py
+│   ├── training/
+│   │   ├── generate_dataset.py
+│   │   ├── train_model.py
+│   │   └── data/
+│   ├── models/
+│   ├── requirements.txt
+│   └── README.md
 │
 ├── database/
 │   ├── schema.sql
@@ -260,6 +285,8 @@ Create a `.env` file in `server/` (see `.env.example`) with your PostgreSQL cred
 ```
 PORT=5000
 DATABASE_URL=postgresql://username:password@localhost:5432/ridewise
+ML_SERVICE_URL=http://localhost:8000
+ML_TIMEOUT_MS=3000
 ```
 
 Run the Express server
@@ -278,7 +305,31 @@ http://localhost:5000
 
 ---
 
-## 4. PostgreSQL Setup
+## 4. ML Service Setup
+
+```bash
+cd ml-service
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python training/generate_dataset.py
+python training/train_model.py
+uvicorn app.main:app --reload --port 8000
+```
+
+ML service runs at `http://localhost:8000`. If it is down, the backend falls back to mock provider fare/ETA and search still succeeds.
+
+See [`ml-service/README.md`](ml-service/README.md) for the `/predict` contract.
+
+**Existing local DBs:** after pulling schema changes, either re-run `database/schema.sql` on a fresh DB or apply additives:
+
+```bash
+cd server && node src/scripts/migratePredictedColumns.js
+```
+
+---
+
+## 5. PostgreSQL Setup
 
 Create database
 
@@ -314,10 +365,11 @@ psql -U username -d ridewise -f database/seed.sql
    - Cheapest
    - Fastest
    - Balanced
-4. Backend fetches ride information from providers.
-5. Recommendation engine scores every ride.
-6. Best ride is recommended.
-7. User can view complete comparison.
+4. Backend fetches ride information from providers (mock base fare/ETA).
+5. Geolocation heuristics derive zones + distance; ML service predicts fare/ETA per ride.
+6. Recommendation engine scores rides using predicted fare/ETA (falls back to mock if ML is down).
+7. Best ride is recommended with a template explanation.
+8. User can view complete comparison and history.
 
 ---
 
@@ -431,13 +483,37 @@ created_at
 id
 search_id
 provider
-fare
-eta
+fare                 # mock/base fare from provider
+eta                  # mock/base ETA from provider
 rating
 availability
 vehicle_type
 recommendation_score
+predicted_fare       # ML prediction (nullable)
+predicted_eta        # ML prediction (nullable)
+created_at
 ```
+
+API responses expose predicted values as user-facing `fare` / `eta` when present, and also return additive `predicted_fare` / `predicted_eta`.
+
+---
+
+## Historical Rides (training reference only)
+
+```
+id
+provider
+pickup_zone
+drop_zone
+distance_km
+hour_of_day
+day_of_week
+actual_fare
+actual_eta
+created_at
+```
+
+Not queried by the live Express app. Synthetic training data is generated under `ml-service/training/`.
 
 ---
 
@@ -500,6 +576,12 @@ GET /api/recommendation/:id
 ---
 
 # 📈 Future Enhancements
+
+- LLM-generated recommendation explanations (Claude)
+- Live Uber / Ola / Rapido APIs
+- Personalized recommendations
+- Booking and payments
+- CI/CD and deployment automation
 
 - Live integration with Uber API
 - Live integration with Ola API

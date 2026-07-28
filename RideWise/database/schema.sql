@@ -1,5 +1,5 @@
 -- RideWise PostgreSQL schema
--- Tables: users, ride_searches, ride_results
+-- Tables: users, ride_searches, ride_results, historical_rides
 
 CREATE TABLE users (
     id          SERIAL PRIMARY KEY,
@@ -31,7 +31,23 @@ CREATE TABLE ride_results (
     availability          BOOLEAN NOT NULL DEFAULT TRUE,
     vehicle_type          VARCHAR(50) NOT NULL,
     recommendation_score  NUMERIC(5, 4) NOT NULL,
+    predicted_fare        NUMERIC(10, 2),
+    predicted_eta         INTEGER,
     created_at            TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
 CREATE INDEX idx_ride_results_search_id ON ride_results (search_id);
+
+-- Training-reference data only (not queried by the live Express app)
+CREATE TABLE historical_rides (
+    id            SERIAL PRIMARY KEY,
+    provider      VARCHAR(50) NOT NULL,
+    pickup_zone   VARCHAR(100) NOT NULL,
+    drop_zone     VARCHAR(100) NOT NULL,
+    distance_km   NUMERIC(8, 2) NOT NULL,
+    hour_of_day   INTEGER NOT NULL CHECK (hour_of_day BETWEEN 0 AND 23),
+    day_of_week   VARCHAR(3) NOT NULL,
+    actual_fare   NUMERIC(10, 2) NOT NULL,
+    actual_eta    INTEGER NOT NULL,
+    created_at    TIMESTAMP NOT NULL DEFAULT NOW()
+);

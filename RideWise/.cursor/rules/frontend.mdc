@@ -26,6 +26,8 @@ alwaysApply: false
 - All backend calls go through services/ (e.g. services/rides.js) wrapping Axios — components never call axios directly.
 - Base URL comes from an env var (import.meta.env.VITE_API_URL), never hardcoded http://localhost:5000.
 - Match request/response shapes exactly as documented in README.md's API Endpoints section.
+- Display API `fare` / `eta` as returned by the backend (these are ML-predicted when available). Do not invent client-side fare math.
+- Recommendation `explanation` remains a string array from the template builder until the LLM pass — keep RideCard list rendering.
 
 ## Map (Leaflet)
 - All map logic isolated in components/map/ — pages just render <RideMap ... /> with props, no direct Leaflet calls in pages.

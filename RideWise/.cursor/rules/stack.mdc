@@ -6,19 +6,22 @@ alwaysApply: true
 
 # RideWise — Stack
 
-Full-stack ride comparison app. React (Vite) frontend, Express (Node.js) backend, PostgreSQL database.
+Full-stack ride comparison app. React (Vite) frontend, Express (Node.js) backend, PostgreSQL database, FastAPI ML prediction microservice.
 
-- Frontend: React + Vite + Tailwind CSS + React Router + Axios + Leaflet/React-Leaflet
-- Backend: Node.js + Express + node-postgres (pg) — plain JS unless a file is already .ts
+- Frontend: React + Vite + Tailwind CSS + React Router + Axios + Leaflet/React-Leaflet (`:5173`)
+- Backend: Node.js + Express + node-postgres (pg) — plain JS unless a file is already .ts (`:5000`)
+- ML service: Python + FastAPI + scikit-learn (`ml-service/`, `:8000`) — predicts fare/ETA offline-trained model
 - Database: PostgreSQL, raw SQL via `pg` (no ORM unless explicitly asked)
-- Package manager: npm
+- Package managers: npm (client/server), pip (ml-service)
+- LLM explanations (Claude) are deferred — keep template `buildExplanation` until that pass
 
 ## Non-negotiables
-- Never invent npm packages or API methods — check package.json / node_modules before importing.
-- Never delete or overwrite .env, package.json, or schema.sql without explicit confirmation.
-- Match the existing folder structure in README.md exactly — don't invent new top-level folders.
+- Never invent npm/pip packages or API methods — check package.json / requirements.txt / node_modules before importing.
+- Never delete or overwrite .env, package.json, schema.sql, or requirements.txt without explicit confirmation.
+- Match the existing folder structure — the only allowed new top-level folder beyond client/server/database/docs is `ml-service/`.
 - Keep provider logic (Uber/Ola/Rapido) isolated in server/src/services/providers/ — never mix provider-specific logic into controllers or the recommendation engine.
 - The recommendation engine (server/src/recommendation/) must stay pure/stateless — no DB or HTTP calls inside scoring.js.
+- ML calls go through `server/src/services/mlClient.js` only; `ML_SERVICE_URL` via env, never hardcoded.
 
 ## Behavior
 - Be concise. Don't explain standard code patterns unless asked.

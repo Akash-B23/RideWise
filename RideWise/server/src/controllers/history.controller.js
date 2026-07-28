@@ -7,15 +7,26 @@ function groupResultsBySearchId(results) {
       groups[result.search_id] = [];
     }
 
+    const fare =
+      result.predicted_fare !== null && result.predicted_fare !== undefined
+        ? result.predicted_fare
+        : result.fare;
+    const eta =
+      result.predicted_eta !== null && result.predicted_eta !== undefined
+        ? result.predicted_eta
+        : result.eta;
+
     groups[result.search_id].push({
       id: result.id,
       provider: result.provider,
-      fare: result.fare,
-      eta: result.eta,
+      fare,
+      eta,
       rating: result.rating,
       availability: result.availability,
       vehicle_type: result.vehicle_type,
       recommendation_score: result.recommendation_score,
+      predicted_fare: result.predicted_fare ?? null,
+      predicted_eta: result.predicted_eta ?? null,
     });
 
     return groups;

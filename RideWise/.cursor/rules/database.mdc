@@ -8,14 +8,16 @@ alwaysApply: false
 
 ## Schema
 - Source of truth is database/schema.sql. Any model change must be reflected there first, then in models/*.js.
-- Tables: users, ride_searches, ride_results — match column names exactly as listed in README.md's Database Tables section (e.g. ride_results.recommendation_score, not score or rec_score).
+- Tables: users, ride_searches, ride_results, historical_rides — match column names exactly (e.g. ride_results.recommendation_score, not score or rec_score).
+- `ride_results` keeps base mock `fare`/`eta` plus additive nullable `predicted_fare` / `predicted_eta` (ML output).
+- `historical_rides` is training-reference data only (not queried by the live Express app). Do not add a `recommendations` table until the LLM explanation pass.
 - Use snake_case for all table/column names. Use camelCase only in JS-side model return objects if needed — map explicitly, don't rely on pg's default casing.
 - Every table gets an id (SERIAL/UUID primary key) and created_at (TIMESTAMP DEFAULT NOW()).
 - Foreign keys: ride_searches.user_id → users.id, ride_results.search_id → ride_searches.id. Add ON DELETE CASCADE where a child row is meaningless without its parent.
 
 ## Queries
 - Parameterized queries only ($1, $2...).
-- Keep one model file per table (user.model.js, rideSearch.model.js, rideResult.model.js) — each exports functions like create, findById, findBySearchId, not generic query builders.
+- Keep one model file per table (user.model.js, rideSearch.model.js, rideResult.model.js) — each exports functions like create, findById, findBySearchId, not generic query builders. No live-app model for historical_rides.
 - Multi-row inserts (e.g. saving all ride_results for one search) should use a single batched query, not a loop of individual INSERTs.
 
 ## Migrations / seed

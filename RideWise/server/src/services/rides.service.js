@@ -2,6 +2,8 @@ const uberService = require('./providers/uber.service');
 const olaService = require('./providers/ola.service');
 const rapidoService = require('./providers/rapido.service');
 const { scoreRides } = require('../recommendation/scoring');
+const { buildRouteFeatures } = require('./geolocation.service');
+const { predictFareEta } = require('./mlClient');
 
 const PROVIDERS = [
   { id: 'uber', getRides: uberService.getRides },
@@ -14,6 +16,43 @@ function fetchProviderRides(provider, pickup, destination) {
     ...ride,
     provider: provider.id,
   }));
+}
+
+async function attachPredictions(rides, pickup, destination) {
+  const routeFeatures = buildRouteFeatures(pickup, destination);
+
+  const settled = await Promise.allSettled(
+    rides.map((ride) =>
+      predictFareEta({
+        provider: ride.provider,
+        pickup_zone: routeFeatures.pickup_zone,
+        drop_zone: routeFeatures.drop_zone,
+        distance_km: routeFeatures.distance_km,
+        hour_of_day: routeFeatures.hour_of_day,
+        day_of_week: routeFeatures.day_of_week,
+      })
+    )
+  );
+
+  return rides.map((ride, index) => {
+    const result = settled[index];
+    const prediction =
+      result.status === 'fulfilled' && result.value ? result.value : null;
+
+    const predicted_fare = prediction ? prediction.predicted_fare : ride.fare;
+    const predicted_eta = prediction ? prediction.predicted_eta : ride.eta;
+
+    return {
+      ...ride,
+      base_fare: ride.fare,
+      base_eta: ride.eta,
+      predicted_fare,
+      predicted_eta,
+      // scoreRides reads fare/eta — use predicted (or mock fallback)
+      fare: predicted_fare,
+      eta: predicted_eta,
+    };
+  });
 }
 
 async function searchRides(pickup, destination, preference) {
@@ -34,7 +73,8 @@ async function searchRides(pickup, destination, preference) {
     throw error;
   }
 
-  return scoreRides(rides, preference);
+  const withPredictions = await attachPredictions(rides, pickup, destination);
+  return scoreRides(withPredictions, preference);
 }
 
 function listProviders() {

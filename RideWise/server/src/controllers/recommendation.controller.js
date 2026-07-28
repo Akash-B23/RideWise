@@ -2,15 +2,26 @@ const rideSearchModel = require('../models/rideSearch.model');
 const rideResultModel = require('../models/rideResult.model');
 
 function formatRide(ride, recommended = false) {
+  const fare =
+    ride.predicted_fare !== null && ride.predicted_fare !== undefined
+      ? ride.predicted_fare
+      : ride.fare;
+  const eta =
+    ride.predicted_eta !== null && ride.predicted_eta !== undefined
+      ? ride.predicted_eta
+      : ride.eta;
+
   return {
     id: ride.id,
     provider: ride.provider,
-    fare: ride.fare,
-    eta: ride.eta,
+    fare,
+    eta,
     rating: ride.rating,
     availability: ride.availability,
     vehicle_type: ride.vehicle_type,
     recommendation_score: ride.recommendation_score,
+    predicted_fare: ride.predicted_fare ?? null,
+    predicted_eta: ride.predicted_eta ?? null,
     recommended,
   };
 }
