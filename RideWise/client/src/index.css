@@ -1,3 +1,254 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@600;700;800&family=Source+Sans+3:wght@400;500;600;700&display=swap');
+@import url('https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+:root {
+  --rw-ink: #020617;
+  --rw-panel: #0f172a;
+  --rw-panel-2: #111c31;
+  --rw-line: rgba(148, 163, 184, 0.22);
+  --rw-muted: #94a3b8;
+  --rw-amber: #fbbf24;
+  --rw-emerald: #34d399;
+  --rw-cyan: #22d3ee;
+  --rw-amber-glow: rgba(251, 191, 36, 0.22);
+  --rw-panel-shadow: 0 16px 40px rgba(2, 6, 23, 0.12);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    font-family: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
+  }
+
+  a:focus-visible,
+  button:focus-visible {
+    outline: 2px solid var(--rw-amber);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  .landing-page {
+    background: var(--rw-ink);
+    color: #f8fafc;
+    font-family: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
+  }
+
+  .landing-grid {
+    background-image: linear-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+    background-size: 36px 36px;
+    mask-image: linear-gradient(to bottom, black 0%, transparent 82%);
+  }
+
+  .landing-display {
+    font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  }
+
+  .landing-hero-enter {
+    opacity: 0;
+    transform: translateY(18px);
+    animation: landing-rise 800ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation-delay: var(--rw-delay, 0ms);
+  }
+
+  .landing-reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 700ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: var(--rw-delay, 0ms);
+  }
+
+  .landing-reveal[data-revealed='true'] {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .landing-step,
+  .landing-provider,
+  .landing-preference {
+    transition: border-color 250ms ease, background-color 250ms ease, transform 250ms ease;
+  }
+
+  .landing-step:hover,
+  .landing-provider:hover,
+  .landing-preference:hover {
+    border-color: rgba(251, 191, 36, 0.42);
+    transform: translateY(-3px);
+  }
+
+  .landing-route {
+    stroke-dasharray: 8 10;
+    animation: landing-route 1200ms ease-out 650ms both;
+  }
+
+  .landing-bar-fill {
+    transform: scaleX(0);
+    transform-origin: left;
+    animation: landing-bar 800ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: var(--rw-delay, 220ms);
+  }
+
+  .rw-card-enter {
+    opacity: 0;
+    transform: translateY(18px);
+    animation: rw-card-enter 650ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation-delay: var(--rw-delay, 0ms);
+  }
+
+  .rw-ride-card {
+    transition: border-color 250ms ease, box-shadow 250ms ease, transform 250ms ease;
+  }
+
+  .rw-ride-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 32px rgba(2, 6, 23, 0.1);
+  }
+
+  .rw-ride-card-recommended {
+    box-shadow: 0 14px 32px rgba(2, 6, 23, 0.1), 0 0 0 1px var(--rw-amber-glow);
+  }
+
+  .rw-ride-card-recommended:hover {
+    transform: translateY(-4px) scale(1.012);
+    box-shadow: 0 24px 56px rgba(2, 6, 23, 0.18), 0 0 0 1px rgba(251, 191, 36, 0.42), 0 0 38px rgba(251, 191, 36, 0.16);
+  }
+
+  .rw-reason {
+    opacity: 0;
+    transform: translateX(-8px);
+    animation: rw-reason-enter 500ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation-delay: var(--rw-delay, 0ms);
+  }
+
+  .rw-progress-bar {
+    width: 42%;
+    animation: rw-progress 1500ms ease-in-out infinite;
+  }
+
+  .rw-skeleton-line {
+    background: linear-gradient(90deg, #e2e8f0 25%, #f8fafc 45%, #e2e8f0 65%);
+    background-size: 300% 100%;
+    animation: rw-shimmer 1400ms ease-in-out infinite;
+  }
+
+  .rw-comparison-shell {
+    scrollbar-color: rgba(251, 191, 36, 0.65) rgba(15, 23, 42, 0.9);
+    scrollbar-width: thin;
+  }
+
+  .rw-sort-pulse tr {
+    animation: rw-row-sort 420ms ease-out both;
+  }
+
+  .rw-sort-pulse tr:nth-child(2) {
+    animation-delay: 45ms;
+  }
+
+  .rw-sort-pulse tr:nth-child(3) {
+    animation-delay: 90ms;
+  }
+}
+
+@keyframes landing-rise {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes landing-route {
+  from {
+    stroke-dashoffset: 90;
+    opacity: 0;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes landing-bar {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes rw-card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes rw-reason-enter {
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes rw-progress {
+  0% {
+    transform: translateX(-120%);
+  }
+  55%,
+  100% {
+    transform: translateX(250%);
+  }
+}
+
+@keyframes rw-shimmer {
+  0% {
+    background-position: 120% 0;
+  }
+  100% {
+    background-position: -80% 0;
+  }
+}
+
+@keyframes rw-row-sort {
+  0% {
+    opacity: 0.45;
+    transform: translateY(-4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .landing-hero-enter,
+  .landing-reveal,
+  .landing-route,
+  .landing-bar-fill,
+  .rw-card-enter,
+  .rw-reason,
+  .rw-progress-bar,
+  .rw-skeleton-line,
+  .rw-sort-pulse tr {
+    animation: none;
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}

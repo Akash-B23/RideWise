@@ -44,8 +44,8 @@ Request:
 ```json
 {
   "provider": "uber",
-  "pickup_zone": "koramangala",
-  "drop_zone": "indiranagar",
+  "pickup_zone": "anna_nagar",
+  "drop_zone": "t_nagar",
   "distance_km": 8.2,
   "hour_of_day": 18,
   "day_of_week": "Fri"

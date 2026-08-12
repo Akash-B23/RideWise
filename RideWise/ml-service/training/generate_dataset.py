@@ -1,61 +1,44 @@
-"""Generate synthetic historical ride data for offline model training."""
+"""Generate synthetic historical ride data for offline model training (Chennai / TN)."""
 
 from __future__ import annotations
 
 import csv
+import math
 import random
+from itertools import combinations
 from pathlib import Path
 
-ZONES = [
-    "koramangala",
-    "indiranagar",
-    "whitefield",
-    "mg_road",
-    "jayanagar",
-    "hebbal",
-    "electronic_city",
-    "yelahanka",
-    "banashankari",
-    "default",
-]
+ZONE_CENTROIDS = {
+    "anna_nagar": (13.085, 80.2101),
+    "t_nagar": (13.0418, 80.2341),
+    "adyar": (13.0012, 80.2565),
+    "velachery": (12.975, 80.2212),
+    "omr": (12.899, 80.2279),
+    "airport": (12.9941, 80.1709),
+    "egmore": (13.0732, 80.2609),
+    "porur": (13.0358, 80.1562),
+    "tambaram": (12.9249, 80.1),
+    "default": (13.0827, 80.2707),
+}
+
+ZONES = list(ZONE_CENTROIDS.keys())
+
+
+def haversine_km(a: tuple[float, float], b: tuple[float, float]) -> float:
+    earth_radius_km = 6371.0
+    lat1, lng1 = math.radians(a[0]), math.radians(a[1])
+    lat2, lng2 = math.radians(b[0]), math.radians(b[1])
+    d_lat = lat2 - lat1
+    d_lng = lng2 - lng1
+    h = math.sin(d_lat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(d_lng / 2) ** 2
+    return earth_radius_km * 2 * math.atan2(math.sqrt(h), math.sqrt(1 - h))
+
 
 ZONE_DISTANCES = {
-    ("koramangala", "indiranagar"): 6.5,
-    ("koramangala", "whitefield"): 14.0,
-    ("koramangala", "mg_road"): 7.0,
-    ("koramangala", "jayanagar"): 5.5,
-    ("koramangala", "hebbal"): 16.0,
-    ("koramangala", "electronic_city"): 12.0,
-    ("koramangala", "yelahanka"): 22.0,
-    ("koramangala", "banashankari"): 8.0,
-    ("indiranagar", "whitefield"): 12.5,
-    ("indiranagar", "mg_road"): 5.0,
-    ("indiranagar", "jayanagar"): 9.0,
-    ("indiranagar", "hebbal"): 11.0,
-    ("indiranagar", "electronic_city"): 18.0,
-    ("indiranagar", "yelahanka"): 17.0,
-    ("indiranagar", "banashankari"): 12.0,
-    ("whitefield", "mg_road"): 14.2,
-    ("whitefield", "jayanagar"): 18.0,
-    ("whitefield", "hebbal"): 20.0,
-    ("whitefield", "electronic_city"): 28.0,
-    ("whitefield", "yelahanka"): 24.0,
-    ("whitefield", "banashankari"): 20.0,
-    ("mg_road", "jayanagar"): 6.0,
-    ("mg_road", "hebbal"): 10.0,
-    ("mg_road", "electronic_city"): 16.0,
-    ("mg_road", "yelahanka"): 15.0,
-    ("mg_road", "banashankari"): 9.0,
-    ("jayanagar", "hebbal"): 18.0,
-    ("jayanagar", "electronic_city"): 10.0,
-    ("jayanagar", "yelahanka"): 25.0,
-    ("jayanagar", "banashankari"): 4.0,
-    ("hebbal", "electronic_city"): 26.0,
-    ("hebbal", "yelahanka"): 8.0,
-    ("hebbal", "banashankari"): 20.0,
-    ("electronic_city", "yelahanka"): 32.0,
-    ("electronic_city", "banashankari"): 14.0,
-    ("yelahanka", "banashankari"): 28.0,
+    tuple(sorted((za, zb))): round(
+        max(1.5, haversine_km(ZONE_CENTROIDS[za], ZONE_CENTROIDS[zb])), 2
+    )
+    for za, zb in combinations(ZONES, 2)
 }
 
 PROVIDERS = {

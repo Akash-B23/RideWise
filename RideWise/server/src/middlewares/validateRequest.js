@@ -1,4 +1,11 @@
+const { matchZone, listSupportedAreas } = require('../services/geolocation.service');
+
 const PREFERENCES = ['cheapest', 'fastest', 'balanced'];
+
+function unsupportedLocationMessage(field) {
+  const areas = listSupportedAreas().join(', ');
+  return `${field} must be a known Chennai area (e.g. ${areas})`;
+}
 
 function validateRideSearch(req, res, next) {
   const { pickup, destination, preference } = req.body;
@@ -6,10 +13,26 @@ function validateRideSearch(req, res, next) {
 
   if (!pickup || typeof pickup !== 'string' || !pickup.trim()) {
     errors.push('pickup is required and must be a non-empty string');
+  } else if (!matchZone(pickup).resolved) {
+    errors.push(unsupportedLocationMessage('pickup'));
   }
 
   if (!destination || typeof destination !== 'string' || !destination.trim()) {
     errors.push('destination is required and must be a non-empty string');
+  } else if (!matchZone(destination).resolved) {
+    errors.push(unsupportedLocationMessage('destination'));
+  }
+
+  if (
+    typeof pickup === 'string' &&
+    typeof destination === 'string' &&
+    pickup.trim() &&
+    destination.trim() &&
+    matchZone(pickup).resolved &&
+    matchZone(destination).resolved &&
+    matchZone(pickup).zone === matchZone(destination).zone
+  ) {
+    errors.push('pickup and destination must be different Chennai areas');
   }
 
   if (!preference || !PREFERENCES.includes(preference)) {

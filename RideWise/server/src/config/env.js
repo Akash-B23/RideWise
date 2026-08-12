@@ -35,6 +35,7 @@ const env = {
   ),
   mlTimeoutMs:
     Number.isInteger(mlTimeoutMs) && mlTimeoutMs > 0 ? mlTimeoutMs : 3000,
+  orsApiKey: process.env.ORS_API_KEY || '',
 };
 
 module.exports = { env };

@@ -17,24 +17,47 @@ function assert(condition, message) {
 async function main() {
   console.log('RideWise geo + mlClient smoke\n');
 
-  assert(geo.resolveZone('Koramangala 5th Block') === 'koramangala', 'known zone maps');
-  assert(geo.resolveZone('somewhere unknown xyz') === 'default', 'unknown falls back to default');
+  assert(geo.resolveZone('Anna Nagar West') === 'anna_nagar', 'known zone maps');
+  assert(geo.matchZone('somewhere unknown xyz').resolved === false, 'unknown is unresolved');
+  assert(geo.matchZone('Anna Nagar').resolved === true, 'known zone is resolved');
 
-  const features = geo.buildRouteFeatures('Koramangala', 'Indiranagar');
-  assert(features.pickup_zone === 'koramangala', 'pickup zone from buildRouteFeatures');
-  assert(features.drop_zone === 'indiranagar', 'drop zone from buildRouteFeatures');
+  const features = geo.buildRouteFeatures('Anna Nagar', 'T Nagar');
+  assert(features.pickup_zone === 'anna_nagar', 'pickup zone from buildRouteFeatures');
+  assert(features.drop_zone === 't_nagar', 'drop zone from buildRouteFeatures');
+  assert(features.pickup_resolved && features.destination_resolved, 'route zones resolved');
   assert(features.distance_km > 0, 'distance_km > 0 for distinct zones');
+  assert(
+    features.pickup_coords &&
+      Number.isFinite(features.pickup_coords.lat) &&
+      Number.isFinite(features.pickup_coords.lng),
+    'pickup_coords present'
+  );
+  assert(
+    features.destination_coords &&
+      Number.isFinite(features.destination_coords.lat) &&
+      Number.isFinite(features.destination_coords.lng),
+    'destination_coords present'
+  );
+
+  const { scaleMockFare } = require('./rides.service');
+  const shortFare = scaleMockFare('uber', 149, 5);
+  const longFare = scaleMockFare('uber', 149, 20);
+  assert(longFare > shortFare, 'fallback fare scales with distance');
   assert(
     ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].includes(features.day_of_week),
     'day_of_week is valid'
   );
 
-  const sameZone = geo.buildRouteFeatures('Koramangala', 'Koramangala');
+  const sameZone = geo.buildRouteFeatures('Anna Nagar', 'Anna Nagar');
   assert(sameZone.distance_km >= 1.5, 'same-zone distance has a floor');
 
   const prediction = await predictFareEta({
     provider: 'uber',
-    ...features,
+    pickup_zone: features.pickup_zone,
+    drop_zone: features.drop_zone,
+    distance_km: features.distance_km,
+    hour_of_day: features.hour_of_day,
+    day_of_week: features.day_of_week,
   });
 
   if (prediction) {
@@ -47,8 +70,8 @@ async function main() {
 
   const unreachable = await predictFareEta({
     provider: 'uber',
-    pickup_zone: 'koramangala',
-    drop_zone: 'indiranagar',
+    pickup_zone: 'anna_nagar',
+    drop_zone: 't_nagar',
     distance_km: 6.5,
     hour_of_day: 12,
     day_of_week: 'Mon',

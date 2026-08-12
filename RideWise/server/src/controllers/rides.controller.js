@@ -3,22 +3,13 @@ const ridesService = require('../services/rides.service');
 const rideSearchModel = require('../models/rideSearch.model');
 const rideResultModel = require('../models/rideResult.model');
 
-/** User-facing fare/eta are predicted when available (3A). */
+/** User-facing fare/eta are distance/duration-based provider quotes. */
 function formatRide(ride) {
-  const fare =
-    ride.predicted_fare !== null && ride.predicted_fare !== undefined
-      ? ride.predicted_fare
-      : ride.fare;
-  const eta =
-    ride.predicted_eta !== null && ride.predicted_eta !== undefined
-      ? ride.predicted_eta
-      : ride.eta;
-
   return {
     id: ride.id,
     provider: ride.provider,
-    fare,
-    eta,
+    fare: ride.fare,
+    eta: ride.eta,
     rating: ride.rating,
     availability: ride.availability,
     vehicle_type: ride.vehicle_type,
@@ -33,7 +24,11 @@ async function searchRides(req, res) {
   const { pickup, destination, preference } = req.body;
   const userId = req.body.user_id !== undefined ? Number(req.body.user_id) : 1;
 
-  const scoredRides = await ridesService.searchRides(pickup, destination, preference);
+  const { rides: scoredRides, route } = await ridesService.searchRides(
+    pickup,
+    destination,
+    preference
+  );
 
   const client = await pool.connect();
 
@@ -53,11 +48,15 @@ async function searchRides(req, res) {
       .map((savedRide) => formatRide(savedRide))
       .sort((a, b) => b.recommendation_score - a.recommendation_score);
 
-    if (rides.length > 0) {
-      rides[0].recommended = true;
-    }
+    rides.forEach((ride) => {
+      ride.recommended = false;
+    });
 
-    const recommendation = rides[0] || null;
+    const recommendation =
+      rides.find((ride) => ride.availability) || rides[0] || null;
+    if (recommendation) {
+      recommendation.recommended = true;
+    }
 
     res.status(201).json({
       data: {
@@ -65,6 +64,12 @@ async function searchRides(req, res) {
         pickup: search.pickup,
         destination: search.destination,
         preference: search.preference,
+        pickup_zone: route.pickup_zone,
+        drop_zone: route.drop_zone,
+        distance_km: route.distance_km ?? route.distanceKm,
+        duration_min: route.duration_min ?? route.durationMin,
+        pickup_coords: route.pickup_coords ?? route.pickupCoords,
+        destination_coords: route.destination_coords ?? route.destinationCoords,
         rides,
         recommendation,
       },

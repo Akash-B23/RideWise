@@ -1,21 +1,16 @@
 const rideSearchModel = require('../models/rideSearch.model');
 const rideResultModel = require('../models/rideResult.model');
+const {
+  buildRouteFeatures,
+  resolveTripRoute,
+} = require('../services/geolocation.service');
 
 function formatRide(ride, recommended = false) {
-  const fare =
-    ride.predicted_fare !== null && ride.predicted_fare !== undefined
-      ? ride.predicted_fare
-      : ride.fare;
-  const eta =
-    ride.predicted_eta !== null && ride.predicted_eta !== undefined
-      ? ride.predicted_eta
-      : ride.eta;
-
   return {
     id: ride.id,
     provider: ride.provider,
-    fare,
-    eta,
+    fare: ride.fare,
+    eta: ride.eta,
     rating: ride.rating,
     availability: ride.availability,
     vehicle_type: ride.vehicle_type,
@@ -88,9 +83,23 @@ async function getBySearchId(req, res) {
 
   const results = await rideResultModel.findBySearchId(searchId);
 
-  const rides = results.map((ride, index) => formatRide(ride, index === 0));
-  const recommendation = rides[0] || null;
+  const rides = results.map((ride) => formatRide(ride, false));
+  rides.forEach((ride) => {
+    ride.recommended = false;
+  });
+  const recommendation =
+    rides.find((ride) => ride.availability) || rides[0] || null;
+  if (recommendation) {
+    recommendation.recommended = true;
+  }
   const explanation = buildExplanation(recommendation, rides, search.preference);
+
+  let route;
+  try {
+    route = await resolveTripRoute(search.pickup, search.destination);
+  } catch {
+    route = buildRouteFeatures(search.pickup, search.destination);
+  }
 
   res.json({
     data: {
@@ -99,6 +108,12 @@ async function getBySearchId(req, res) {
       destination: search.destination,
       preference: search.preference,
       created_at: search.created_at,
+      pickup_zone: route.pickup_zone,
+      drop_zone: route.drop_zone,
+      distance_km: route.distance_km ?? route.distanceKm,
+      duration_min: route.duration_min ?? route.durationMin ?? null,
+      pickup_coords: route.pickup_coords ?? route.pickupCoords,
+      destination_coords: route.destination_coords ?? route.destinationCoords,
       rides,
       recommendation,
       explanation,

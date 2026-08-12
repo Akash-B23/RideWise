@@ -32,14 +32,18 @@ async function main() {
   assert(providers.status === 200 && Array.isArray(providers.json.data), 'GET /api/providers');
 
   const search = await request('POST', '/api/rides/search', {
-    pickup: 'Koramangala',
-    destination: 'Indiranagar',
+    pickup: 'Anna Nagar',
+    destination: 'T Nagar',
     preference: 'balanced',
   });
   assert(search.status === 201, `POST /api/rides/search ${search.status}`);
   assert(search.json.data?.search_id, 'search returns search_id');
   assert(Array.isArray(search.json.data.rides) && search.json.data.rides.length > 0, 'search returns rides');
   assert(search.json.data.recommendation, 'search returns recommendation');
+  assert(search.json.data.pickup_zone === 'anna_nagar', 'search returns pickup_zone');
+  assert(search.json.data.drop_zone === 't_nagar', 'search returns drop_zone');
+  assert(search.json.data.pickup_coords?.lat, 'search returns pickup_coords');
+  assert(search.json.data.destination_coords?.lng, 'search returns destination_coords');
   assert(
     search.json.data.rides.filter((r) => r.recommended).length === 1,
     'exactly one recommended ride'

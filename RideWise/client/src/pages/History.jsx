@@ -49,32 +49,32 @@ export function History() {
   }, []);
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-slate-900">Search history</h1>
-        <p className="mt-2 text-slate-600">
-          Your past ride searches. Open any entry to see the recommendation again.
-        </p>
+    <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8">
+      <div className="mb-5">
+        <h1 className="landing-display text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
+          Search history
+        </h1>
+        <p className="mt-1.5 text-sm text-slate-600">Past Chennai searches — reopen any result.</p>
       </div>
 
       {loading && (
-        <p className="rounded-xl border border-slate-200 bg-white p-8 text-center text-slate-500">
+        <p className="rounded-xl border border-slate-200 bg-white px-4 py-6 text-center text-sm text-slate-500">
           Loading history...
         </p>
       )}
 
       {error && (
-        <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+        <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
           {error}
         </p>
       )}
 
       {!loading && !error && searches.length === 0 && (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
-          <p className="text-slate-600">No searches yet.</p>
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-8 text-center">
+          <p className="text-sm text-slate-600">No searches yet.</p>
           <Link
             to="/search"
-            className="mt-4 inline-block rounded-lg bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-700"
+            className="mt-3 inline-flex min-h-10 items-center rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-extrabold text-slate-950 transition hover:bg-amber-300"
           >
             Search rides
           </Link>
@@ -82,29 +82,28 @@ export function History() {
       )}
 
       {!loading && !error && searches.length > 0 && (
-        <ul className="space-y-4">
+        <ul className="space-y-2.5">
           {searches.map((search) => (
             <li key={search.id}>
               <Link
                 to={`/recommendation/${search.id}`}
-                className="block rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-indigo-300 hover:shadow-md"
+                className="block rounded-xl border border-slate-200 bg-white px-4 py-3.5 shadow-sm transition hover:border-amber-300 hover:shadow-md"
               >
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div>
-                    <p className="text-lg font-semibold text-slate-900">
-                      {search.pickup} → {search.destination}
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-slate-900">
+                      {search.pickup}
+                      <span className="px-1 text-amber-500" aria-hidden="true">
+                        →
+                      </span>
+                      {search.destination}
                     </p>
-                    <p className="mt-1 text-sm text-slate-500">
-                      {formatDate(search.created_at)}
-                    </p>
+                    <p className="mt-0.5 text-xs text-slate-500">{formatDate(search.created_at)}</p>
                   </div>
-                  <span className="rounded-full bg-indigo-50 px-3 py-1 text-sm font-medium text-indigo-700">
+                  <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-800">
                     {formatPreference(search.preference)}
                   </span>
                 </div>
-                <p className="mt-3 text-sm text-indigo-600">
-                  View recommendation →
-                </p>
               </Link>
             </li>
           ))}

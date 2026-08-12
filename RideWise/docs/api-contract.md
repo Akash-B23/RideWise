@@ -35,8 +35,8 @@ Request:
 
 ```json
 {
-  "pickup": "Koramangala",
-  "destination": "Indiranagar",
+  "pickup": "Anna Nagar",
+  "destination": "T Nagar",
   "preference": "balanced",
   "user_id": 1
 }
@@ -50,9 +50,15 @@ Response `201`:
 {
   "data": {
     "search_id": 12,
-    "pickup": "Koramangala",
-    "destination": "Indiranagar",
+    "pickup": "Anna Nagar",
+    "destination": "T Nagar",
     "preference": "balanced",
+    "pickup_zone": "anna_nagar",
+    "drop_zone": "t_nagar",
+    "distance_km": 5.4,
+    "duration_min": 18,
+    "pickup_coords": { "lat": 13.085, "lng": 80.2101 },
+    "destination_coords": { "lat": 13.0418, "lng": 80.2341 },
     "rides": [
       {
         "id": 40,
@@ -75,9 +81,11 @@ Response `201`:
 
 Notes:
 
-- User-facing `fare` / `eta` are ML-predicted when the ML service is up; otherwise they equal the mock base.
-- DB still stores mock base in `ride_results.fare` / `eta` and ML output in `predicted_*`.
+- User-facing `fare` / `eta` are calculated from the shared route: `base + distance_km × perKm + duration_min × perMin` (rates differ per provider; vehicle tier scales the total). Longer trips cost more.
+- DB stores that distance-based quote in `ride_results.fare` / `eta`. ML output (when available) is additive in `predicted_*` and does not replace the displayed fare.
 - If the ML service is unreachable, search still succeeds (soft fallback).
+- `distance_km` and `duration_min` are shared across all providers (same road route). Coords come from Nominatim geocoding; distance/duration from OpenRouteService Directions (`driving-car`). If ORS is unavailable or the key is missing/rate-limited, a straight-line (haversine) estimate is used and a warning is logged — the search still succeeds.
+- If Nominatim cannot resolve pickup or destination, the API returns `400` with `LOCATION_NOT_FOUND`.
 
 ---
 
@@ -89,10 +97,16 @@ Notes:
 {
   "data": {
     "search_id": 12,
-    "pickup": "Koramangala",
-    "destination": "Indiranagar",
+    "pickup": "Anna Nagar",
+    "destination": "T Nagar",
     "preference": "balanced",
     "created_at": "...",
+    "pickup_zone": "anna_nagar",
+    "drop_zone": "t_nagar",
+    "distance_km": 5.4,
+    "duration_min": 18,
+    "pickup_coords": { "lat": 13.085, "lng": 80.2101 },
+    "destination_coords": { "lat": 13.0418, "lng": 80.2341 },
     "rides": [],
     "recommendation": {},
     "explanation": [
@@ -103,7 +117,7 @@ Notes:
 }
 ```
 
-`explanation` remains a string array (template builder). LLM explanations are deferred.
+`explanation` remains a string array (template builder). LLM explanations are deferred. Route fields match search (Nominatim + ORS, with heuristic fallback if geocoding fails on this read).
 
 ---
 
@@ -117,8 +131,8 @@ Optional query: `?user_id=1`
     {
       "id": 12,
       "user_id": 1,
-      "pickup": "Koramangala",
-      "destination": "Indiranagar",
+      "pickup": "Anna Nagar",
+      "destination": "T Nagar",
       "preference": "balanced",
       "created_at": "...",
       "rides": [

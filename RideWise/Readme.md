@@ -231,6 +231,8 @@ RideWise/
 │   └── seed.sql
 │
 ├── docs/
+│   ├── how-it-works.md             # end-to-end flow, ML service, training dataset
+│   ├── project-overview.md         # architecture, fares, env vars
 │   ├── api-contract.md             # request/response shapes for every endpoint
 │   ├── home.png
 │   ├── comparison.png
@@ -535,6 +537,28 @@ Request
 }
 ```
 
+Response (additive route fields for the Leaflet map — Chennai / Tamil Nadu heuristic zones)
+
+```json
+{
+  "data": {
+    "search_id": 1,
+    "pickup": "Anna Nagar",
+    "destination": "T Nagar",
+    "preference": "balanced",
+    "pickup_zone": "anna_nagar",
+    "drop_zone": "t_nagar",
+    "distance_km": 5.4,
+    "pickup_coords": { "lat": 13.085, "lng": 80.2101 },
+    "destination_coords": { "lat": 13.0418, "lng": 80.2341 },
+    "rides": [],
+    "recommendation": null
+  }
+}
+```
+
+Geolocation is Chennai-metro only (Anna Nagar, T Nagar, Adyar, Velachery, OMR, Airport, Egmore, Porur, Tambaram). Unmatched text uses the Chennai-center `default` zone.
+
 ---
 
 ## Ride History
@@ -559,7 +583,10 @@ GET /api/providers
 GET /api/recommendation/:id
 ```
 
+Same additive route fields as search: `pickup_zone`, `drop_zone`, `distance_km`, `pickup_coords`, `destination_coords`.
+
 ---
+
 
 # 🎯 Functional Requirements
 
