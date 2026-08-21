@@ -1,13 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
+import { BookRideButton } from '../rideCard/BookRideButton';
 
 const columns = [
   { key: 'provider', label: 'Provider', align: 'left' },
   { key: 'vehicle_type', label: 'Vehicle', align: 'left' },
-  { key: 'fare', label: 'Fare', align: 'right' },
-  { key: 'eta', label: 'ETA', align: 'right' },
+  { key: 'fare', label: 'Simulated fare', align: 'right' },
+  { key: 'predicted_fare', label: 'ML fare', align: 'right' },
+  { key: 'eta', label: 'Simulated ETA', align: 'right' },
+  { key: 'predicted_eta', label: 'ML ETA', align: 'right' },
   { key: 'rating', label: 'Rating', align: 'right' },
   { key: 'availability', label: 'Available', align: 'center' },
+  { key: 'surge', label: 'Surge', align: 'right' },
   { key: 'recommendation_score', label: 'Score', align: 'right' },
+  { key: 'rank', label: 'Rank', align: 'right' },
+  { key: 'book', label: 'Book', align: 'center' },
 ];
 
 function formatProvider(name = '') {
@@ -15,15 +21,37 @@ function formatProvider(name = '') {
 }
 
 function getSortValue(ride, key) {
+  if (key === 'book') {
+    return String(ride.provider || '').toLowerCase();
+  }
   if (key === 'provider' || key === 'vehicle_type') {
     return String(ride[key] || '').toLowerCase();
   }
-
   if (key === 'availability') {
     return ride.availability ? 1 : 0;
   }
-
   return Number(ride[key]) || 0;
+}
+
+function RideBadges({ ride }) {
+  const badges = [];
+  if (ride.recommended) badges.push({ label: 'Recommended', className: 'bg-amber-400 text-slate-950' });
+  if (ride.is_cheapest) badges.push({ label: 'Cheapest', className: 'bg-emerald-400 text-slate-950' });
+  if (ride.is_fastest) badges.push({ label: 'Fastest', className: 'bg-sky-400 text-slate-950' });
+  if (ride.is_best_value) badges.push({ label: 'Best value', className: 'bg-violet-300 text-slate-950' });
+  if (ride.pareto_optimal) badges.push({ label: 'Pareto', className: 'bg-slate-200 text-slate-800' });
+  return (
+    <span className="mt-1 flex flex-wrap gap-1">
+      {badges.map((badge) => (
+        <span
+          key={badge.label}
+          className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide ${badge.className}`}
+        >
+          {badge.label}
+        </span>
+      ))}
+    </span>
+  );
 }
 
 function SortableHeader({ column, sortKey, sortDirection, onSort }) {
@@ -63,8 +91,8 @@ function SortableHeader({ column, sortKey, sortDirection, onSort }) {
 }
 
 export function ComparisonTable({ rides = [] }) {
-  const [sortKey, setSortKey] = useState('recommendation_score');
-  const [sortDirection, setSortDirection] = useState('desc');
+  const [sortKey, setSortKey] = useState('rank');
+  const [sortDirection, setSortDirection] = useState('asc');
   const [sortPulse, setSortPulse] = useState(false);
   const pulseTimeoutRef = useRef(null);
 
@@ -83,7 +111,6 @@ export function ComparisonTable({ rides = [] }) {
   function handleSort(nextKey) {
     const nextDirection =
       sortKey === nextKey ? (sortDirection === 'asc' ? 'desc' : 'asc') : 'asc';
-
     setSortKey(nextKey);
     setSortDirection(nextDirection);
     setSortPulse(false);
@@ -95,13 +122,8 @@ export function ComparisonTable({ rides = [] }) {
   const sortedRides = [...rides].sort((a, b) => {
     const aValue = getSortValue(a, sortKey);
     const bValue = getSortValue(b, sortKey);
-
-    if (aValue < bValue) {
-      return sortDirection === 'asc' ? -1 : 1;
-    }
-    if (aValue > bValue) {
-      return sortDirection === 'asc' ? 1 : -1;
-    }
+    if (aValue < bValue) return sortDirection === 'asc' ? -1 : 1;
+    if (aValue > bValue) return sortDirection === 'asc' ? 1 : -1;
     return 0;
   });
 
@@ -112,13 +134,16 @@ export function ComparisonTable({ rides = [] }) {
           <h2 id="comparison-heading" className="landing-display text-lg font-extrabold tracking-tight text-slate-950">
             All options
           </h2>
+          <p className="mt-1 text-xs text-slate-500">
+            Simulated quotes are RideWise model prices — not live Uber/Ola/Rapido fares. ML columns are model predictions.
+          </p>
         </div>
         <p className="text-xs font-semibold text-slate-500">Click a column to sort</p>
       </div>
 
       <div className="rw-comparison-shell max-h-[28rem] overflow-auto rounded-2xl border border-slate-800 bg-slate-950 shadow-rw-panel">
-        <table className="min-w-[720px] w-full border-separate border-spacing-0 text-sm">
-          <caption className="sr-only">Sortable comparison of available ride providers</caption>
+        <table className="min-w-[1100px] w-full border-separate border-spacing-0 text-sm">
+          <caption className="sr-only">Sortable comparison of simulated and ML-predicted rides</caption>
           <thead>
             <tr>
               {columns.map((column) => (
@@ -135,7 +160,7 @@ export function ComparisonTable({ rides = [] }) {
           <tbody className={sortPulse ? 'rw-sort-pulse' : ''}>
             {sortedRides.map((ride) => (
               <tr
-                key={ride.id}
+                key={ride.id || `${ride.provider}-${ride.vehicle_type}`}
                 className={[
                   'group transition duration-200',
                   ride.recommended
@@ -144,21 +169,21 @@ export function ComparisonTable({ rides = [] }) {
                 ].join(' ')}
               >
                 <td className="border-t border-slate-800 px-3 py-3 font-extrabold text-white sm:px-4">
-                  <span className="inline-flex items-center gap-2">
-                    {formatProvider(ride.provider)}
-                    {ride.recommended && (
-                      <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-slate-950">
-                        Best
-                      </span>
-                    )}
-                  </span>
+                  <span className="block">{formatProvider(ride.provider)}</span>
+                  <RideBadges ride={ride} />
                 </td>
                 <td className="border-t border-slate-800 px-3 py-3 text-slate-300 sm:px-4">{ride.vehicle_type}</td>
                 <td className="border-t border-slate-800 px-3 py-3 text-right font-extrabold text-white sm:px-4">
                   ₹{Number(ride.fare).toFixed(0)}
                 </td>
                 <td className="border-t border-slate-800 px-3 py-3 text-right text-slate-300 sm:px-4">
+                  {ride.predicted_fare != null ? `₹${Number(ride.predicted_fare).toFixed(0)}` : '—'}
+                </td>
+                <td className="border-t border-slate-800 px-3 py-3 text-right text-slate-300 sm:px-4">
                   {ride.eta} min
+                </td>
+                <td className="border-t border-slate-800 px-3 py-3 text-right text-slate-300 sm:px-4">
+                  {ride.predicted_eta != null ? `${ride.predicted_eta} min` : '—'}
                 </td>
                 <td className="border-t border-slate-800 px-3 py-3 text-right text-slate-300 sm:px-4">
                   ★ {ride.rating}
@@ -168,8 +193,20 @@ export function ComparisonTable({ rides = [] }) {
                     {ride.availability ? 'Yes' : 'No'}
                   </span>
                 </td>
+                <td className="border-t border-slate-800 px-3 py-3 text-right text-slate-300 sm:px-4">
+                  {ride.surge != null ? Number(ride.surge).toFixed(2) : '—'}
+                </td>
                 <td className="border-t border-slate-800 px-3 py-3 text-right font-extrabold text-white sm:px-4">
                   {Number(ride.recommendation_score).toFixed(2)}
+                </td>
+                <td className="border-t border-slate-800 px-3 py-3 text-right text-slate-300 sm:px-4">
+                  {ride.rank ?? '—'}
+                </td>
+                <td className="border-t border-slate-800 px-3 py-3 text-center sm:px-4">
+                  <BookRideButton
+                    provider={ride.provider}
+                    className="inline-flex min-h-8 items-center justify-center rounded-lg bg-amber-400 px-2.5 py-1 text-[11px] font-extrabold text-slate-950 transition hover:bg-amber-300"
+                  />
                 </td>
               </tr>
             ))}

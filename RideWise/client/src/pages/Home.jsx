@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { searchRides } from '../services/rides';
 
@@ -6,6 +6,7 @@ const preferences = [
   { value: 'cheapest', label: 'Cheapest', description: 'Lowest fare first' },
   { value: 'fastest', label: 'Fastest', description: 'Shortest ETA first' },
   { value: 'balanced', label: 'Balanced', description: 'Fare and wait together' },
+  { value: 'best_value', label: 'Best value', description: 'Trade-off between fare and ETA' },
 ];
 
 const CHENNAI_AREAS = [
@@ -26,7 +27,23 @@ const providerSkeletons = [
   { name: 'Rapido', icon: 'motorbike' },
 ];
 
+const SEARCH_STAGES = [
+  'Geocoding pickup and destination',
+  'Calculating the Chennai route',
+  'Generating simulated Uber, Ola, and Rapido quotes',
+  'Waiting for ML fare and ETA predictions',
+  'Ranking rides for your preference',
+];
+
 function SearchProgress() {
+  const [stage, setStage] = useState(0);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setStage((current) => (current + 1) % SEARCH_STAGES.length);
+    }, 900);
+    return () => window.clearInterval(timer);
+  }, []);
   return (
     <section
       className="rw-card-enter mt-4 overflow-hidden rounded-2xl border border-slate-800 bg-slate-950 p-4 text-white shadow-rw-panel sm:p-5"
@@ -37,7 +54,7 @@ function SearchProgress() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-amber-300">
-            Comparing providers
+            {SEARCH_STAGES[stage]}
           </p>
           <h2 className="landing-display mt-1 text-lg font-extrabold tracking-tight">
             Finding your best match
@@ -201,7 +218,7 @@ export function Home() {
 
         <fieldset className="mt-4">
           <legend className="text-sm font-semibold text-slate-700">Preference</legend>
-          <div className="mt-2 grid gap-2 sm:grid-cols-3">
+          <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
             {preferences.map((option) => (
               <label
                 key={option.value}

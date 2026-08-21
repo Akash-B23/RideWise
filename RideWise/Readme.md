@@ -15,7 +15,9 @@ Instead of manually opening multiple apps to compare fares and waiting times, Ri
 - 🚗 View vehicle types
 - ⭐ Compare provider ratings
 - 📊 Rank all ride options
-- 🧠 Intelligent recommendation engine
+- 🧠 Intelligent recommendation engine (Cheapest, Fastest, Balanced, Best Value)
+- 📈 Pareto-optimal alternatives and recommendation confidence
+- 🧪 Project evaluation dashboard (`/evaluation`)
 - 💡 Explanation for every recommendation
 - 📝 Store ride search history
 - 🗺️ Interactive map using Leaflet
@@ -326,7 +328,7 @@ See [`ml-service/README.md`](ml-service/README.md) for the `/predict` contract.
 **Existing local DBs:** after pulling schema changes, either re-run `database/schema.sql` on a fresh DB or apply additives:
 
 ```bash
-cd server && node src/scripts/migratePredictedColumns.js
+cd server && node src/scripts/migrateRideWiseV2.js
 ```
 
 ---
@@ -364,9 +366,10 @@ psql -U username -d ridewise -f database/seed.sql
 1. User enters pickup location.
 2. User enters destination.
 3. User selects a preference:
-   - Cheapest
-   - Fastest
-   - Balanced
+- Cheapest
+- Fastest
+- Balanced
+- Best Value
 4. Backend fetches ride information from providers (mock base fare/ETA).
 5. Geolocation heuristics derive zones + distance; ML service predicts fare/ETA per ride.
 6. Recommendation engine scores rides using predicted fare/ETA (falls back to mock if ML is down).
@@ -426,6 +429,15 @@ Fare         35%
 ETA          35%
 Rating       15%
 Availability 15%
+```
+
+### Best Value
+
+```
+Fare         45%
+ETA          45%
+Rating        5%
+Availability  5%
 ```
 
 The ride with the highest score is recommended.

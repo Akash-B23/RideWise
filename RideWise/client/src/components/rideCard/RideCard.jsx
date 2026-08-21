@@ -1,3 +1,5 @@
+import { BookRideButton } from './BookRideButton';
+
 const providerStyles = {
   uber: {
     icon: 'car',
@@ -56,7 +58,27 @@ export function RideCard({ ride, explanation = [] }) {
               </span>
               {isRecommended && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-slate-950">
-                  Best
+                  Recommended
+                </span>
+              )}
+              {ride.is_cheapest && (
+                <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold uppercase text-emerald-800">
+                  Cheapest
+                </span>
+              )}
+              {ride.is_fastest && (
+                <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-extrabold uppercase text-sky-800">
+                  Fastest
+                </span>
+              )}
+              {ride.is_best_value && (
+                <span className="rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-extrabold uppercase text-violet-800">
+                  Best value
+                </span>
+              )}
+              {ride.pareto_optimal && (
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-extrabold uppercase text-slate-700">
+                  Pareto
                 </span>
               )}
             </div>
@@ -65,10 +87,15 @@ export function RideCard({ ride, explanation = [] }) {
         </div>
 
         <div className="shrink-0 text-right">
-          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Fare</p>
+          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Simulated fare</p>
           <p className="landing-display text-2xl font-extrabold tracking-tight text-slate-950 sm:text-[1.75rem]">
             {formatFare(ride.fare)}
           </p>
+          {ride.predicted_fare != null && (
+            <p className="mt-0.5 text-xs font-semibold text-slate-500">
+              ML {formatFare(ride.predicted_fare)}
+            </p>
+          )}
         </div>
       </div>
 
@@ -76,6 +103,9 @@ export function RideCard({ ride, explanation = [] }) {
         <div className="rounded-xl bg-slate-50 px-3 py-2.5">
           <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">ETA</dt>
           <dd className="mt-0.5 text-base font-extrabold text-slate-900">{ride.eta} min</dd>
+          {ride.predicted_eta != null && (
+            <p className="text-[10px] font-semibold text-slate-500">ML {ride.predicted_eta} min</p>
+          )}
         </div>
         <div className="rounded-xl bg-slate-50 px-3 py-2.5">
           <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Rating</dt>
@@ -115,6 +145,13 @@ export function RideCard({ ride, explanation = [] }) {
           </ul>
         </div>
       )}
+
+      <div className="mt-4">
+        <BookRideButton provider={ride.provider} className="inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-amber-400 px-4 py-2 text-sm font-extrabold text-slate-950 transition hover:bg-amber-300" />
+        <p className="mt-1.5 text-[11px] text-slate-500">
+          Opens the {formatProvider(ride.provider)} website. RideWise does not book or charge for rides.
+        </p>
+      </div>
     </article>
   );
 }

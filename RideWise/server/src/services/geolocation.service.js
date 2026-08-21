@@ -4,6 +4,7 @@
  */
 
 const { env } = require('../config/env');
+const { buildZoneContext } = require('./zoneContext');
 
 const ZONE_ALIASES = {
   anna_nagar: ['anna nagar', 'annanagar'],
@@ -359,7 +360,14 @@ function buildRouteFeatures(pickup, destination, now = new Date(), override = nu
     features.duration_min = override.durationMin;
   }
 
-  return features;
+  const zone = buildZoneContext(
+    features.pickup_zone,
+    features.drop_zone,
+    features.hour_of_day,
+    features.day_of_week
+  );
+
+  return { ...features, ...zone };
 }
 
 /**

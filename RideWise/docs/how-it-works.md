@@ -39,7 +39,7 @@ flowchart LR
 2. **Route** — `resolveTripRoute()` geocodes addresses (Nominatim), then gets road distance/duration (OpenRouteService) or a haversine fallback. It also builds ML features: zones, `distance_km`, `hour_of_day`, `day_of_week`.
 3. **Quotes** — Uber, Ola, and Rapido `getRides()` run in parallel using shared pricing in `server/src/services/providers/pricing.js` (simulated market quotes, not live provider APIs).
 4. **ML (optional)** — `attachPredictions()` calls the FastAPI service via `mlClient.js` for each ride. Failures set `predicted_fare` / `predicted_eta` to `null`; the search still succeeds.
-5. **Rank** — `scoreRides(rides, preference)` scores and sorts options. Ranking uses the provider-simulated `fare` and `eta`, **not** the ML predictions.
+5. **Rank** — After prediction validation, `scoreRides` ranks using `ranking_fare` / `ranking_eta` (validated ML when available, otherwise simulated quotes).
 6. **Persist** — The search and ride rows are saved to PostgreSQL (`ride_searches`, `ride_results`) in a transaction.
 7. **UI** — The client opens `/recommendation/:searchId`, which loads stored rides, builds a template explanation (not an LLM), and shows the map.
 
@@ -50,6 +50,7 @@ flowchart LR
 | cheapest | 0.60 | 0.20 | 0.10 | 0.10 |
 | fastest | 0.20 | 0.60 | 0.10 | 0.10 |
 | balanced | 0.35 | 0.35 | 0.15 | 0.15 |
+| best_value | 0.45 | 0.45 | 0.05 | 0.05 |
 
 ---
 
@@ -138,8 +139,9 @@ If the ML service is down, times out, or errors, that ride keeps `null` predicti
 
 | Field | Source | Used for ranking? |
 | --- | --- | --- |
-| `fare` / `eta` | Provider simulation (`pricing.js`) | Yes |
-| `predicted_fare` / `predicted_eta` | Gradient Boosting ML service | No (additive / optional) |
+| `fare` / `eta` | Provider simulation (`pricing.js`) | Fallback when ML is missing or MAPE exceeds the threshold |
+| `predicted_fare` / `predicted_eta` | Gradient Boosting ML service | Yes, when validation passes |
+| `ranking_fare` / `ranking_eta` | ML or fallback | Always — these are the values scored |
 
 Day-to-day setup and run commands: [ml-service/README.md](../ml-service/README.md).
 

@@ -144,9 +144,9 @@ RideWise uses **two intelligent layers**. Neither is a large language model toda
 | --- | --- | --- | --- |
 | Fare / ETA prediction | Supervised ML (regression) | `ml-service` via `mlClient.js` | Optional additive fields `predicted_fare`, `predicted_eta` |
 | Best-ride ranking | Deterministic weighted scoring | `server/src/recommendation/` | Preference weights + min-max normalization |
-| Why this ride? | Template strings | `recommendation.controller.js` → `buildExplanation` | LLM explanations are deferred |
+| Why this ride? | Template strings | `recommendation/explanations.js` | LLM explanations are deferred |
 
-**Important:** Recommendation scoring uses the **provider-simulated** `fare` and `eta`, not the ML `predicted_*` values. ML predictions are attached for display/storage and do not replace the scored quotes.
+**Ranking** uses validated ML `predicted_fare` / `predicted_eta` when MAPE vs the simulated quote is within the configured threshold; otherwise it falls back to simulated `fare` / `eta`. Both are stored.
 
 ---
 

@@ -42,7 +42,7 @@ Request:
 }
 ```
 
-`preference` ∈ `cheapest` | `fastest` | `balanced`. `user_id` optional (defaults to `1`).
+`preference` ∈ `cheapest` | `fastest` | `balanced` | `best_value`. `user_id` optional (defaults to `1`).
 
 Response `201`:
 
@@ -81,7 +81,7 @@ Response `201`:
 
 Notes:
 
-- User-facing `fare` / `eta` are calculated from the shared route: `base + distance_km × perKm + duration_min × perMin` (rates differ per provider; vehicle tier scales the total). Longer trips cost more.
+- User-facing `fare` / `eta` are **simulated** RideWise quotes (not live provider prices). ML output is additive in `predicted_*`. When a prediction is within the MAPE threshold, ranking uses `ranking_fare` / `ranking_eta` from ML; otherwise it falls back to the simulated quote and sets `prediction_used_for_ranking` to false.
 - DB stores that distance-based quote in `ride_results.fare` / `eta`. ML output (when available) is additive in `predicted_*` and does not replace the displayed fare.
 - If the ML service is unreachable, search still succeeds (soft fallback).
 - `distance_km` and `duration_min` are shared across all providers (same road route). Coords come from Nominatim geocoding; distance/duration from OpenRouteService Directions (`driving-car`). If ORS is unavailable or the key is missing/rate-limited, a straight-line (haversine) estimate is used and a warning is logged — the search still succeeds.

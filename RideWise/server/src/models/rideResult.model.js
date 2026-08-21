@@ -1,5 +1,11 @@
 const { pool } = require('../config/db');
 
+function toNumber(value) {
+  if (value === null || value === undefined) return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
 function mapResultRow(row) {
   return {
     id: row.id,
@@ -11,14 +17,22 @@ function mapResultRow(row) {
     availability: row.availability,
     vehicle_type: row.vehicle_type,
     recommendation_score: Number(row.recommendation_score),
-    predicted_fare:
-      row.predicted_fare === null || row.predicted_fare === undefined
-        ? null
-        : Number(row.predicted_fare),
-    predicted_eta:
-      row.predicted_eta === null || row.predicted_eta === undefined
-        ? null
-        : row.predicted_eta,
+    predicted_fare: toNumber(row.predicted_fare),
+    predicted_eta: row.predicted_eta ?? null,
+    surge: toNumber(row.surge),
+    rank: row.rank ?? null,
+    ranking_fare: toNumber(row.ranking_fare) ?? Number(row.fare),
+    ranking_eta: row.ranking_eta ?? row.eta,
+    fare_prediction_error: toNumber(row.fare_prediction_error),
+    eta_prediction_error: toNumber(row.eta_prediction_error),
+    prediction_confidence: toNumber(row.prediction_confidence),
+    prediction_used_for_ranking: Boolean(row.prediction_used_for_ranking),
+    pareto_optimal: Boolean(row.pareto_optimal),
+    is_cheapest: Boolean(row.is_cheapest),
+    is_fastest: Boolean(row.is_fastest),
+    is_best_value: Boolean(row.is_best_value),
+    is_recommended: Boolean(row.is_recommended),
+    recommended: Boolean(row.is_recommended),
     created_at: row.created_at,
   };
 }
@@ -30,30 +44,47 @@ async function createMany(searchId, rides, client = pool) {
 
   const values = [];
   const placeholders = [];
+  const cols = 23;
 
   rides.forEach((ride, index) => {
-    const offset = index * 10;
-    placeholders.push(
-      `($${offset + 1}, $${offset + 2}, $${offset + 3}, $${offset + 4}, $${offset + 5}, $${offset + 6}, $${offset + 7}, $${offset + 8}, $${offset + 9}, $${offset + 10})`
-    );
+    const offset = index * cols;
+    const slots = Array.from({ length: cols }, (_, i) => `$${offset + i + 1}`);
+    placeholders.push(`(${slots.join(', ')})`);
     values.push(
       searchId,
       ride.provider,
-      ride.base_fare ?? ride.fare,
-      ride.base_eta ?? ride.eta,
+      ride.fare,
+      ride.eta,
       ride.rating,
       ride.availability,
       ride.vehicle_type,
       ride.recommendation_score,
       ride.predicted_fare ?? null,
-      ride.predicted_eta ?? null
+      ride.predicted_eta ?? null,
+      ride.surge ?? null,
+      ride.rank ?? index + 1,
+      ride.ranking_fare ?? ride.fare,
+      ride.ranking_eta ?? ride.eta,
+      ride.fare_prediction_error ?? null,
+      ride.eta_prediction_error ?? null,
+      ride.prediction_confidence ?? null,
+      Boolean(ride.prediction_used_for_ranking),
+      Boolean(ride.pareto_optimal),
+      Boolean(ride.is_cheapest),
+      Boolean(ride.is_fastest),
+      Boolean(ride.is_best_value),
+      Boolean(ride.recommended || ride.is_recommended)
     );
   });
 
   const result = await client.query(
     `INSERT INTO ride_results (
        search_id, provider, fare, eta, rating, availability, vehicle_type,
-       recommendation_score, predicted_fare, predicted_eta
+       recommendation_score, predicted_fare, predicted_eta,
+       surge, rank, ranking_fare, ranking_eta,
+       fare_prediction_error, eta_prediction_error, prediction_confidence,
+       prediction_used_for_ranking, pareto_optimal,
+       is_cheapest, is_fastest, is_best_value, is_recommended
      )
      VALUES ${placeholders.join(', ')}
      RETURNING *`,
@@ -68,7 +99,7 @@ async function findBySearchId(searchId) {
     `SELECT *
      FROM ride_results
      WHERE search_id = $1
-     ORDER BY recommendation_score DESC`,
+     ORDER BY rank ASC NULLS LAST, recommendation_score DESC`,
     [searchId]
   );
 
@@ -84,11 +115,11 @@ async function findBySearchIds(searchIds) {
     `SELECT *
      FROM ride_results
      WHERE search_id = ANY($1::int[])
-     ORDER BY search_id, recommendation_score DESC`,
+     ORDER BY search_id, rank ASC NULLS LAST, recommendation_score DESC`,
     [searchIds]
   );
 
   return result.rows.map(mapResultRow);
 }
 
-module.exports = { createMany, findBySearchId, findBySearchIds };
+module.exports = { createMany, findBySearchId, findBySearchIds, mapResultRow };

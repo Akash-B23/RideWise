@@ -39,10 +39,12 @@ async function main() {
     'destination_coords present'
   );
 
-  const { scaleMockFare } = require('./rides.service');
-  const shortFare = scaleMockFare('uber', 149, 5);
-  const longFare = scaleMockFare('uber', 149, 20);
-  assert(longFare > shortFare, 'fallback fare scales with distance');
+  const { buildQuotes } = require('./providers/pricing');
+  const catalog = [{ vehicle_type: 'Go', rating: 4.7 }];
+  const shortFare = buildQuotes('uber', catalog, { distanceKm: 5, durationMin: 12, demand: 0.5 })[0].fare;
+  const longFare = buildQuotes('uber', catalog, { distanceKm: 20, durationMin: 40, demand: 0.5 })[0].fare;
+  assert(longFare > shortFare, 'simulated fare scales with distance');
+  assert(Number.isFinite(features.demand), 'zone demand present');
   assert(
     ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].includes(features.day_of_week),
     'day_of_week is valid'

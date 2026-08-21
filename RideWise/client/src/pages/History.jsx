@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getHistory } from '../services/history';
 
@@ -10,13 +10,20 @@ function formatDate(value) {
 }
 
 function formatPreference(preference) {
-  return preference.charAt(0).toUpperCase() + preference.slice(1);
+  return String(preference || '')
+    .replace('_', ' ')
+    .replace(/^\w/, (char) => char.toUpperCase());
+}
+
+function formatProvider(name = '') {
+  return name ? name.charAt(0).toUpperCase() + name.slice(1) : '—';
 }
 
 export function History() {
   const [searches, setSearches] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [sort, setSort] = useState('newest');
 
   useEffect(() => {
     let cancelled = false;
@@ -26,7 +33,7 @@ export function History() {
       setError('');
 
       try {
-        const response = await getHistory();
+        const response = await getHistory({ sort });
         if (!cancelled) {
           setSearches(response.data);
         }
@@ -46,15 +53,31 @@ export function History() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [sort]);
+
+  const empty = useMemo(() => !loading && !error && searches.length === 0, [loading, error, searches]);
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8">
-      <div className="mb-5">
-        <h1 className="landing-display text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
-          Search history
-        </h1>
-        <p className="mt-1.5 text-sm text-slate-600">Past Chennai searches — reopen any result.</p>
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="landing-display text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
+            Search history
+          </h1>
+          <p className="mt-1.5 text-sm text-slate-600">Past Chennai searches — reopen the stored recommendation.</p>
+        </div>
+        <label className="text-sm font-semibold text-slate-600">
+          Sort
+          <select
+            className="ml-2 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm font-semibold text-slate-900"
+            value={sort}
+            onChange={(event) => setSort(event.target.value)}
+          >
+            <option value="newest">Newest</option>
+            <option value="oldest">Oldest</option>
+            <option value="provider">Provider</option>
+          </select>
+        </label>
       </div>
 
       {loading && (
@@ -69,7 +92,7 @@ export function History() {
         </p>
       )}
 
-      {!loading && !error && searches.length === 0 && (
+      {empty && (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-8 text-center">
           <p className="text-sm text-slate-600">No searches yet.</p>
           <Link
@@ -98,7 +121,11 @@ export function History() {
                       </span>
                       {search.destination}
                     </p>
-                    <p className="mt-0.5 text-xs text-slate-500">{formatDate(search.created_at)}</p>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      {formatDate(search.created_at)} · {formatProvider(search.selected_provider)}{' '}
+                      {search.selected_vehicle || ''}
+                      {search.fare != null ? ` · ₹${Number(search.fare).toFixed(0)}` : ''}
+                    </p>
                   </div>
                   <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-800">
                     {formatPreference(search.preference)}

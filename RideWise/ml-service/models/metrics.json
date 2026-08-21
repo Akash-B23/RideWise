@@ -1,0 +1,28 @@
+{
+  "fare": {
+    "mae": 11.1769,
+    "rmse": 15.869,
+    "r2": 0.9909
+  },
+  "eta": {
+    "mae": 1.1527,
+    "rmse": 1.4006,
+    "r2": 0.993
+  },
+  "n_train": 2000,
+  "n_test": 500,
+  "features": [
+    "provider",
+    "vehicle_type",
+    "pickup_zone",
+    "drop_zone",
+    "distance_km",
+    "duration_min",
+    "hour_of_day",
+    "day_of_week",
+    "is_weekend",
+    "is_peak",
+    "demand",
+    "traffic"
+  ]
+}

@@ -5,13 +5,17 @@
   "main": "src/server.js",
   "scripts": {
     "dev": "nodemon src/server.js",
-    "start": "node src/server.js"
+    "start": "node src/server.js",
+    "test": "node --test src/recommendation/*.test.js src/services/*.test.js src/services/providers/*.test.js src/middlewares/*.test.js src/evaluation/*.test.js",
+    "eval": "node src/evaluation/run.js",
+    "sanity": "node src/recommendation/scoring.sanity.js"
   },
   "dependencies": {
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
-    "pg": "^8.13.1"
+    "pg": "^8.13.1",
+    "psql": "^0.0.1"
   },
   "devDependencies": {
     "nodemon": "^3.1.9"

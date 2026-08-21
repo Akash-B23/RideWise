@@ -1,62 +1,11 @@
 const rideSearchModel = require('../models/rideSearch.model');
 const rideResultModel = require('../models/rideResult.model');
-const {
-  buildRouteFeatures,
-  resolveTripRoute,
-} = require('../services/geolocation.service');
-
-function formatRide(ride, recommended = false) {
-  return {
-    id: ride.id,
-    provider: ride.provider,
-    fare: ride.fare,
-    eta: ride.eta,
-    rating: ride.rating,
-    availability: ride.availability,
-    vehicle_type: ride.vehicle_type,
-    recommendation_score: ride.recommendation_score,
-    predicted_fare: ride.predicted_fare ?? null,
-    predicted_eta: ride.predicted_eta ?? null,
-    recommended,
-  };
-}
-
-function buildExplanation(recommendation, rides, preference) {
-  if (!recommendation || rides.length === 0) {
-    return [];
-  }
-
-  const cheapest = rides.reduce((best, ride) => (ride.fare < best.fare ? ride : best), rides[0]);
-  const fastest = rides.reduce((best, ride) => (ride.eta < best.eta ? ride : best), rides[0]);
-  const isSameRide = (a, b) =>
-    a.provider === b.provider && a.vehicle_type === b.vehicle_type;
-
-  const reasons = [];
-
-  if (isSameRide(recommendation, cheapest)) {
-    reasons.push('Lowest fare among all available options');
-  } else {
-    const fareDiff = recommendation.fare - cheapest.fare;
-    reasons.push(`Only ₹${fareDiff.toFixed(0)} more than the cheapest option`);
-  }
-
-  if (isSameRide(recommendation, fastest)) {
-    reasons.push('Shortest estimated arrival time');
-  } else {
-    const etaSaved = fastest.eta - recommendation.eta;
-    if (etaSaved > 0) {
-      reasons.push(`Saves ${etaSaved} minute${etaSaved === 1 ? '' : 's'} compared to the fastest alternative`);
-    }
-  }
-
-  if (recommendation.rating >= 4.5) {
-    reasons.push('High provider rating');
-  }
-
-  reasons.push(`Best match for your "${preference}" preference`);
-
-  return reasons;
-}
+const ridesService = require('../services/rides.service');
+const { formatRide, formatRideList } = require('../utils/formatRide');
+const { buildExplanation } = require('../recommendation/explanations');
+const { buildRecommendationConfidence } = require('../recommendation/confidence');
+const { estimateFareTrend } = require('../services/fareTrend');
+const { tagPareto } = require('../recommendation/pareto');
 
 async function getBySearchId(req, res) {
   const searchId = Number(req.params.id);
@@ -81,25 +30,28 @@ async function getBySearchId(req, res) {
     });
   }
 
-  const results = await rideResultModel.findBySearchId(searchId);
-
-  const rides = results.map((ride) => formatRide(ride, false));
-  rides.forEach((ride) => {
-    ride.recommended = false;
-  });
+  const results = tagPareto(await rideResultModel.findBySearchId(searchId));
+  const rides = formatRideList(results);
   const recommendation =
-    rides.find((ride) => ride.availability) || rides[0] || null;
-  if (recommendation) {
-    recommendation.recommended = true;
-  }
-  const explanation = buildExplanation(recommendation, rides, search.preference);
+    rides.find((ride) => ride.recommended) ||
+    rides.find((ride) => ride.id === search.recommended_result_id) ||
+    rides[0] ||
+    null;
 
-  let route;
-  try {
-    route = await resolveTripRoute(search.pickup, search.destination);
-  } catch {
-    route = buildRouteFeatures(search.pickup, search.destination);
-  }
+  const explanation = buildExplanation(recommendation, rides, search.preference);
+  const recommendation_confidence = buildRecommendationConfidence(rides);
+  const alternatives = ridesService.pickAlternatives(rides);
+  const route = {
+    pickup_zone: search.pickup_zone,
+    drop_zone: search.drop_zone,
+    distance_km: search.distance_km,
+    duration_min: search.duration_min,
+    hour_of_day: search.hour_of_day,
+    day_of_week: search.day_of_week,
+    is_peak: search.is_peak,
+    is_weekend: search.is_weekend,
+  };
+  const fare_trend = recommendation ? estimateFareTrend(recommendation, route) : null;
 
   res.json({
     data: {
@@ -108,15 +60,28 @@ async function getBySearchId(req, res) {
       destination: search.destination,
       preference: search.preference,
       created_at: search.created_at,
-      pickup_zone: route.pickup_zone,
-      drop_zone: route.drop_zone,
-      distance_km: route.distance_km ?? route.distanceKm,
-      duration_min: route.duration_min ?? route.durationMin ?? null,
-      pickup_coords: route.pickup_coords ?? route.pickupCoords,
-      destination_coords: route.destination_coords ?? route.destinationCoords,
+      pickup_zone: search.pickup_zone,
+      drop_zone: search.drop_zone,
+      distance_km: search.distance_km,
+      duration_min: search.duration_min,
+      pickup_coords: search.pickup_coords,
+      destination_coords: search.destination_coords,
+      is_peak: search.is_peak,
+      is_weekend: search.is_weekend,
+      demand: search.demand,
+      traffic: search.traffic,
       rides,
       recommendation,
       explanation,
+      recommendation_confidence,
+      fare_trend,
+      book_vs_wait: fare_trend ? fare_trend.book_vs_wait : null,
+      alternatives: {
+        cheapest: formatRide(alternatives.cheapest),
+        fastest: formatRide(alternatives.fastest),
+        best_value: formatRide(alternatives.best_value),
+      },
+      pareto: formatRideList(rides.filter((ride) => ride.pareto_optimal)),
     },
   });
 }
