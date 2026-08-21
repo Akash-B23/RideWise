@@ -7,6 +7,15 @@ MODEL_PATH = Path(__file__).resolve().parent.parent / "models" / "saved_model.pk
 
 _bundle = None
 
+FEATURE_DEFAULTS = {
+    "vehicle_type": "Go",
+    "duration_min": 15.0,
+    "is_weekend": 0,
+    "is_peak": 0,
+    "demand": 0.5,
+    "traffic": 0.5,
+}
+
 
 def load_model(path: Path | None = None):
     """Load the trained model bundle from disk (call once at startup)."""
@@ -33,17 +42,29 @@ def predict(
     distance_km: float,
     hour_of_day: int,
     day_of_week: str,
+    vehicle_type: str = "Go",
+    duration_min: float = 15.0,
+    is_weekend: bool = False,
+    is_peak: bool = False,
+    demand: float = 0.5,
+    traffic: float = 0.5,
 ) -> dict:
     bundle = get_bundle()
     frame = pd.DataFrame(
         [
             {
                 "provider": provider,
+                "vehicle_type": vehicle_type,
                 "pickup_zone": pickup_zone,
                 "drop_zone": drop_zone,
                 "distance_km": distance_km,
+                "duration_min": duration_min,
                 "hour_of_day": hour_of_day,
                 "day_of_week": day_of_week,
+                "is_weekend": int(is_weekend),
+                "is_peak": int(is_peak),
+                "demand": demand,
+                "traffic": traffic,
             }
         ]
     )

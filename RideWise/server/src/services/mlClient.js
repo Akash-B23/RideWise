@@ -3,18 +3,7 @@ const { env } = require('../config/env');
 const DEFAULT_TIMEOUT_MS = 3000;
 
 /**
- * Call FastAPI /predict. Returns { predicted_fare, predicted_eta } or null on failure.
- * Soft-fails — never throws to the caller for network/timeout/HTTP errors.
- *
- * @param {{
- *   provider: string,
- *   pickup_zone: string,
- *   drop_zone: string,
- *   distance_km: number,
- *   hour_of_day: number,
- *   day_of_week: string,
- * }} features
- * @returns {Promise<{ predicted_fare: number, predicted_eta: number } | null>}
+ * Call FastAPI /predict. Returns predicted fare/ETA or null on failure.
  */
 async function predictFareEta(features) {
   if (!env.mlServiceUrl) {
@@ -28,7 +17,20 @@ async function predictFareEta(features) {
     const response = await fetch(`${env.mlServiceUrl}/predict`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(features),
+      body: JSON.stringify({
+        provider: features.provider,
+        pickup_zone: features.pickup_zone,
+        drop_zone: features.drop_zone,
+        distance_km: features.distance_km,
+        hour_of_day: features.hour_of_day,
+        day_of_week: features.day_of_week,
+        vehicle_type: features.vehicle_type,
+        duration_min: features.duration_min,
+        is_weekend: Boolean(features.is_weekend),
+        is_peak: Boolean(features.is_peak),
+        demand: features.demand,
+        traffic: features.traffic,
+      }),
       signal: controller.signal,
     });
 
@@ -41,6 +43,10 @@ async function predictFareEta(features) {
     const predicted_eta = Number(data.predicted_eta);
 
     if (!Number.isFinite(predicted_fare) || !Number.isFinite(predicted_eta)) {
+      return null;
+    }
+
+    if (predicted_fare <= 0 || predicted_eta <= 0) {
       return null;
     }
 

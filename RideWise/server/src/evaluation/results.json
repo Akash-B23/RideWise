@@ -1,0 +1,89 @@
+{
+  "generated_at": "2026-08-21T12:24:48.257Z",
+  "scenario_count": 24,
+  "baselines": [
+    {
+      "method": "cheapest_baseline",
+      "average_fare": 180.24,
+      "average_eta": 47.75,
+      "cost_time_product": 8606.52,
+      "dominated_recommendation_pct": 100,
+      "uniqueness": 0.042
+    },
+    {
+      "method": "fastest_baseline",
+      "average_fare": 471.79,
+      "average_eta": 42.75,
+      "cost_time_product": 20169,
+      "dominated_recommendation_pct": 0,
+      "uniqueness": 0.042
+    },
+    {
+      "method": "highest_rated_baseline",
+      "average_fare": 471.79,
+      "average_eta": 42.75,
+      "cost_time_product": 20169,
+      "dominated_recommendation_pct": 0,
+      "uniqueness": 0.042
+    },
+    {
+      "method": "ridewise_balanced",
+      "average_fare": 319.81,
+      "average_eta": 43.75,
+      "cost_time_product": 13991.91,
+      "dominated_recommendation_pct": 0,
+      "uniqueness": 0.042
+    },
+    {
+      "method": "ridewise_best_value",
+      "average_fare": 319.81,
+      "average_eta": 43.75,
+      "cost_time_product": 13991.91,
+      "dominated_recommendation_pct": 0,
+      "uniqueness": 0.042
+    },
+    {
+      "method": "ridewise_personalized",
+      "average_fare": 319.81,
+      "average_eta": 43.75,
+      "cost_time_product": 13991.91,
+      "dominated_recommendation_pct": 0,
+      "uniqueness": 0.042
+    }
+  ],
+  "ablation": [
+    {
+      "method": "fare_eta",
+      "average_fare": 319.81,
+      "average_eta": 43.75,
+      "cost_time_product": 13991.91,
+      "dominated_recommendation_pct": 0,
+      "uniqueness": 0.042
+    },
+    {
+      "method": "fare_eta_rating",
+      "average_fare": 319.81,
+      "average_eta": 43.75,
+      "cost_time_product": 13991.91,
+      "dominated_recommendation_pct": 0,
+      "uniqueness": 0.042
+    },
+    {
+      "method": "fare_eta_rating_availability",
+      "average_fare": 319.81,
+      "average_eta": 43.75,
+      "cost_time_product": 13991.91,
+      "dominated_recommendation_pct": 0,
+      "uniqueness": 0.042
+    },
+    {
+      "method": "all_factors_personalization",
+      "average_fare": 319.81,
+      "average_eta": 43.75,
+      "cost_time_product": 13991.91,
+      "dominated_recommendation_pct": 0,
+      "uniqueness": 0.042
+    }
+  ],
+  "notes": "Synthetic Chennai scenarios using RideWise deterministic pricing. Not live provider data."
+}

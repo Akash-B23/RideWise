@@ -3,6 +3,7 @@ import { NavLink } from 'react-router-dom';
 const footerLinks = [
   { to: '/search', label: 'Search' },
   { to: '/history', label: 'History' },
+  { to: '/evaluation', label: 'Project evaluation' },
 ];
 
 export function Footer() {

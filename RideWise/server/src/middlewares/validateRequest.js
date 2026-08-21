@@ -1,6 +1,6 @@
 const { matchZone, listSupportedAreas } = require('../services/geolocation.service');
 
-const PREFERENCES = ['cheapest', 'fastest', 'balanced'];
+const PREFERENCES = ['cheapest', 'fastest', 'balanced', 'best_value'];
 
 function unsupportedLocationMessage(field) {
   const areas = listSupportedAreas().join(', ');
@@ -36,7 +36,7 @@ function validateRideSearch(req, res, next) {
   }
 
   if (!preference || !PREFERENCES.includes(preference)) {
-    errors.push('preference must be one of: cheapest, fastest, balanced');
+    errors.push('preference must be one of: cheapest, fastest, balanced, best_value');
   }
 
   if (req.body.user_id !== undefined && !Number.isInteger(Number(req.body.user_id))) {

@@ -1,9 +1,17 @@
 const uberService = require('./providers/uber.service');
 const olaService = require('./providers/ola.service');
 const rapidoService = require('./providers/rapido.service');
-const { scoreRides } = require('../recommendation/scoring');
+const { scoreRides, annotateRideRoles, findCheapest, findFastest, computeBestValueRide, sameRide } = require('../recommendation/scoring');
+const { tagPareto, paretoRides } = require('../recommendation/pareto');
+const { blendWeights } = require('../recommendation/personalization');
+const { buildExplanation } = require('../recommendation/explanations');
+const { buildRecommendationConfidence } = require('../recommendation/confidence');
 const { resolveTripRoute } = require('./geolocation.service');
 const { predictFareEta } = require('./mlClient');
+const { validatePrediction } = require('./predictionValidation');
+const { estimateFareTrend } = require('./fareTrend');
+const rideSearchModel = require('../models/rideSearch.model');
+const rideResultModel = require('../models/rideResult.model');
 
 const PROVIDERS = [
   { id: 'uber', getRides: uberService.getRides },
@@ -11,37 +19,19 @@ const PROVIDERS = [
   { id: 'rapido', getRides: rapidoService.getRides },
 ];
 
-/** City ride-hailing rates (₹) — aligned with provider Go/Mini mid-tier. */
-const CITY_RATES = {
-  uber: { base: 45, perKm: 14, perMin: 1.4 },
-  ola: { base: 40, perKm: 13, perMin: 1.2 },
-  rapido: { base: 22, perKm: 8, perMin: 0.7 },
-};
-
-/** Mock Go fare used as a vehicle-tier reference (~Uber Go). */
-const MOCK_GO_FARE = 149;
-
-function scaleMockFare(provider, mockFare, distanceKm, durationMin = 0) {
-  const rates = CITY_RATES[provider] || CITY_RATES.uber;
-  const tier = Math.max(0.65, Math.min(mockFare / MOCK_GO_FARE, 1.85));
-  const fare =
-    (rates.base + rates.perKm * distanceKm + rates.perMin * durationMin) * tier;
-  return Math.round(Math.max(35, fare) * 100) / 100;
-}
-
-function scaleMockEta(mockEta, distanceKm, durationMin = 0) {
-  if (durationMin > 0) {
-    return Math.max(3, Math.round(durationMin + (mockEta - 5) * 0.4));
-  }
-  const scaled = 3 + 2.1 * distanceKm + (mockEta - 5) * 0.4;
-  return Math.max(3, Math.round(scaled));
-}
-
-function fetchProviderRides(provider, pickup, destination, routeMetrics) {
-  return provider.getRides(pickup, destination, routeMetrics).map((ride) => ({
+function fetchProviderRides(provider, pickup, destination, context) {
+  return provider.getRides(pickup, destination, context).map((ride) => ({
     ...ride,
     provider: provider.id,
   }));
+}
+
+function routeDistance(route) {
+  return route.distance_km ?? route.distanceKm;
+}
+
+function routeDuration(route) {
+  return route.duration_min ?? route.durationMin ?? 0;
 }
 
 async function attachPredictions(rides, route) {
@@ -49,59 +39,106 @@ async function attachPredictions(rides, route) {
     rides.map((ride) =>
       predictFareEta({
         provider: ride.provider,
+        vehicle_type: ride.vehicle_type,
         pickup_zone: route.pickup_zone,
         drop_zone: route.drop_zone,
-        distance_km: route.distance_km ?? route.distanceKm,
+        distance_km: routeDistance(route),
+        duration_min: routeDuration(route),
         hour_of_day: route.hour_of_day,
         day_of_week: route.day_of_week,
+        is_weekend: route.is_weekend,
+        is_peak: route.is_peak,
+        demand: route.demand,
+        traffic: route.traffic,
       })
     )
   );
-
-  const distanceKm = route.distance_km ?? route.distanceKm;
-  const durationMin = route.duration_min ?? route.durationMin ?? 0;
 
   return rides.map((ride, index) => {
     const result = settled[index];
     const prediction =
       result.status === 'fulfilled' && result.value ? result.value : null;
 
-    // User-facing + scoring fares come from provider distance/duration formula.
-    const fare =
-      ride.fare ||
-      scaleMockFare(ride.provider, MOCK_GO_FARE, distanceKm, durationMin);
-    const eta = ride.eta || scaleMockEta(5, distanceKm, durationMin);
-
     return {
       ...ride,
-      base_fare: fare,
-      base_eta: eta,
-      fare,
-      eta,
       predicted_fare: prediction ? prediction.predicted_fare : null,
       predicted_eta: prediction ? prediction.predicted_eta : null,
     };
   });
 }
 
-async function searchRides(pickup, destination, preference) {
+async function loadPersonalizationHistory(userId) {
+  if (!userId) return [];
+
+  try {
+    const searches = await rideSearchModel.findAll({ userId });
+    const recent = searches.slice(0, 20);
+    const ids = recent.map((search) => search.id);
+    const results = await rideResultModel.findBySearchIds(ids);
+    const bySearch = results.reduce((map, row) => {
+      if (!map[row.search_id]) map[row.search_id] = [];
+      map[row.search_id].push(row);
+      return map;
+    }, {});
+
+    return recent
+      .map((search) => {
+        const rides = bySearch[search.id] || [];
+        if (rides.length === 0) return null;
+        const recommended =
+          rides.find((ride) => ride.is_recommended) ||
+          rides.find((ride) => ride.recommended) ||
+          rides[0];
+        const cheapestFare = Math.min(...rides.map((ride) => Number(ride.ranking_fare ?? ride.fare)));
+        const fastestEta = Math.min(...rides.map((ride) => Number(ride.ranking_eta ?? ride.eta)));
+        return {
+          recommended: {
+            fare: Number(recommended.ranking_fare ?? recommended.fare),
+            eta: Number(recommended.ranking_eta ?? recommended.eta),
+            provider: recommended.provider,
+          },
+          cheapestFare,
+          fastestEta,
+          preference: search.preference,
+        };
+      })
+      .filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+function pickAlternatives(rides) {
+  const cheapest = findCheapest(rides);
+  const fastest = findFastest(rides);
+  const bestValue = computeBestValueRide(rides);
+  return {
+    cheapest: cheapest || null,
+    fastest: fastest || null,
+    best_value: bestValue ? bestValue.ride : null,
+  };
+}
+
+async function searchRides(pickup, destination, preference, { userId } = {}) {
   const route = await resolveTripRoute(pickup, destination);
-  const routeMetrics = {
-    distanceKm: route.distanceKm,
-    durationMin: route.durationMin,
+  const context = {
+    ...route,
+    distanceKm: routeDistance(route),
+    durationMin: routeDuration(route),
   };
 
   const settled = await Promise.allSettled(
     PROVIDERS.map((provider) =>
       Promise.resolve().then(() =>
-        fetchProviderRides(provider, pickup, destination, routeMetrics)
+        fetchProviderRides(provider, pickup, destination, context)
       )
     )
   );
 
   const rides = settled
     .filter((result) => result.status === 'fulfilled')
-    .flatMap((result) => result.value);
+    .flatMap((result) => result.value)
+    .filter((ride) => Number.isFinite(Number(ride.fare)) && Number.isFinite(Number(ride.eta)));
 
   if (rides.length === 0) {
     const error = new Error('All ride providers failed to return results');
@@ -110,10 +147,41 @@ async function searchRides(pickup, destination, preference) {
     throw error;
   }
 
-  const withPredictions = await attachPredictions(rides, route);
-  const scoredRides = scoreRides(withPredictions, preference);
+  const withPredictions = await attachPredictions(rides, context);
+  const validated = withPredictions.map(validatePrediction);
 
-  return { rides: scoredRides, route };
+  const history = await loadPersonalizationHistory(userId);
+  const personalization = blendWeights(preference, history);
+
+  const scored = scoreRides(validated, preference, { weights: personalization.weights });
+  const withPareto = tagPareto(scored);
+  const annotated = annotateRideRoles(withPareto);
+
+  const recommendation = annotated.find((ride) => ride.recommended) || annotated[0];
+  const explanation = buildExplanation(recommendation, annotated, preference, {
+    personalized: personalization.personalized,
+    personalizationReason: personalization.reason,
+  });
+  const recommendation_confidence = buildRecommendationConfidence(annotated);
+  const fare_trend = estimateFareTrend(recommendation, context);
+  const alternatives = pickAlternatives(annotated);
+
+  return {
+    rides: annotated,
+    route: context,
+    recommendation,
+    explanation,
+    recommendation_confidence,
+    fare_trend,
+    book_vs_wait: fare_trend ? fare_trend.book_vs_wait : null,
+    alternatives,
+    pareto: paretoRides(annotated),
+    personalization: {
+      applied: personalization.personalized,
+      reason: personalization.reason,
+      alpha: personalization.alpha,
+    },
+  };
 }
 
 function listProviders() {
@@ -123,4 +191,24 @@ function listProviders() {
   }));
 }
 
-module.exports = { searchRides, listProviders, scaleMockFare, scaleMockEta };
+function summarizeSearch(result) {
+  const recommendation = result.rides.find((ride) => ride.recommended) || result.recommendation;
+  return {
+    recommendation,
+    alternatives: result.alternatives,
+    pareto: result.pareto,
+    explanation: result.explanation,
+    recommendation_confidence: result.recommendation_confidence,
+    fare_trend: result.fare_trend,
+    book_vs_wait: result.book_vs_wait,
+    personalization: result.personalization,
+  };
+}
+
+module.exports = {
+  searchRides,
+  listProviders,
+  summarizeSearch,
+  pickAlternatives,
+  sameRide,
+};

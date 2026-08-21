@@ -48,7 +48,13 @@ Request:
   "drop_zone": "t_nagar",
   "distance_km": 8.2,
   "hour_of_day": 18,
-  "day_of_week": "Fri"
+  "day_of_week": "Fri",
+  "vehicle_type": "Go",
+  "duration_min": 22,
+  "is_weekend": false,
+  "is_peak": true,
+  "demand": 0.8,
+  "traffic": 0.7
 }
 ```
 

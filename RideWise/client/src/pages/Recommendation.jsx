@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { RideCard } from '../components/rideCard/RideCard';
+import { BookRideButton } from '../components/rideCard/BookRideButton';
 import { ComparisonTable } from '../components/comparisonTable/ComparisonTable';
 import { RideMap } from '../components/map/RideMap';
 import { getRecommendation } from '../services/recommendation';
@@ -9,6 +10,31 @@ const tabs = [
   { id: 'recommendation', label: 'Best match' },
   { id: 'compare', label: 'All options' },
 ];
+
+function formatProvider(name = '') {
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+function AlternativeCard({ title, ride }) {
+  if (!ride) return null;
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white p-4">
+      <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-slate-400">{title}</p>
+      <p className="mt-1 font-extrabold text-slate-950">
+        {formatProvider(ride.provider)} {ride.vehicle_type}
+      </p>
+      <p className="mt-1 text-sm text-slate-600">
+        Simulated ₹{Number(ride.fare).toFixed(0)} · {ride.eta} min
+      </p>
+      <div className="mt-3">
+        <BookRideButton
+          provider={ride.provider}
+          className="inline-flex min-h-9 w-full items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-extrabold text-slate-800 transition hover:border-amber-300 hover:bg-amber-50"
+        />
+      </div>
+    </div>
+  );
+}
 
 function RecommendationSkeleton() {
   return (
@@ -22,14 +48,6 @@ function RecommendationSkeleton() {
       <div className="rw-skeleton-line mt-3 h-8 max-w-lg" />
       <div className="rw-skeleton-line mt-2 h-4 max-w-xs" />
       <div className="rw-skeleton-line mt-5 h-52 rounded-2xl" />
-      <div className="mt-5 flex gap-2 border-b border-slate-200 pb-2">
-        <div className="rw-skeleton-line h-8 w-28 rounded-lg" />
-        <div className="rw-skeleton-line h-8 w-24 rounded-lg" />
-      </div>
-      <div className="mt-5 grid gap-3 md:grid-cols-2">
-        <div className="rw-skeleton-line h-44 rounded-2xl" />
-        <div className="rw-skeleton-line h-44 rounded-2xl" />
-      </div>
     </div>
   );
 }
@@ -78,7 +96,6 @@ export function Recommendation() {
       setSearchParams({ view: 'compare' });
       return;
     }
-
     setSearchParams({});
   }
 
@@ -104,16 +121,9 @@ export function Recommendation() {
   }
 
   const rides = data?.rides || [];
-  const ridesByProvider = rides.reduce((providers, ride) => {
-    const current = providers[ride.provider];
-    if (!current || ride.recommendation_score > current.recommendation_score) {
-      providers[ride.provider] = ride;
-    }
-    return providers;
-  }, {});
-  const providerRides = Object.values(ridesByProvider);
   const recommendedRide = data?.recommendation || rides.find((ride) => ride.recommended);
-  const otherRides = providerRides.filter((ride) => ride.id !== recommendedRide?.id);
+  const alternatives = data?.alternatives || {};
+  const pareto = (data?.pareto || []).filter((ride) => ride.id !== recommendedRide?.id);
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
@@ -123,19 +133,7 @@ export function Recommendation() {
           <span className="text-slate-300" aria-hidden="true">
             ·
           </span>
-          <span className="normal-case tracking-normal text-slate-500">
-            {data.preference} preference
-          </span>
-          {typeof data.distance_km === 'number' ? (
-            <>
-              <span className="text-slate-300" aria-hidden="true">
-                ·
-              </span>
-              <span className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-bold normal-case tracking-normal text-slate-700">
-                ~{data.distance_km} km
-              </span>
-            </>
-          ) : null}
+          <span className="normal-case tracking-normal text-slate-500">{data.preference} preference</span>
         </div>
         <h1 className="landing-display mt-2 text-2xl font-extrabold tracking-[-0.04em] text-slate-950 sm:text-3xl">
           {data.pickup}
@@ -144,6 +142,12 @@ export function Recommendation() {
           </span>
           {data.destination}
         </h1>
+        {data.recommendation_confidence ? (
+          <p className="mt-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600">
+            <span className="font-extrabold text-slate-950">{data.recommendation_confidence.label}.</span>{' '}
+            {data.recommendation_confidence.detail}
+          </p>
+        ) : null}
       </header>
 
       <RideMap
@@ -179,42 +183,67 @@ export function Recommendation() {
       </div>
 
       {activeView === 'recommendation' ? (
-        <div className="space-y-3">
+        <div className="space-y-4">
           {recommendedRide ? (
-            <>
-              <div className="rw-card-enter" style={{ '--rw-delay': '60ms' }}>
-                <RideCard ride={recommendedRide} explanation={data.explanation} />
-              </div>
-              {otherRides.length > 0 ? (
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {otherRides.map((ride, index) => (
-                    <div
-                      key={ride.id}
-                      className="rw-card-enter"
-                      style={{ '--rw-delay': `${140 + index * 90}ms` }}
-                    >
-                      <RideCard ride={ride} />
-                    </div>
-                  ))}
-                </div>
-              ) : null}
-            </>
+            <RideCard ride={recommendedRide} explanation={data.explanation} />
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2">
-              {rides.map((ride, index) => (
-                <div
-                  key={ride.id}
-                  className="rw-card-enter"
-                  style={{ '--rw-delay': `${60 + index * 90}ms` }}
-                >
-                  <RideCard ride={ride} />
-                </div>
-              ))}
-            </div>
+            <p className="rounded-xl border border-slate-200 bg-white px-4 py-6 text-sm text-slate-500">
+              No recommendation stored for this search.
+            </p>
           )}
+
+          <div>
+            <h2 className="landing-display text-lg font-extrabold text-slate-950">Alternatives</h2>
+            <div className="mt-2 grid gap-3 sm:grid-cols-3">
+              <AlternativeCard title="Cheapest" ride={alternatives.cheapest} />
+              <AlternativeCard title="Fastest" ride={alternatives.fastest} />
+              <AlternativeCard title="Best value" ride={alternatives.best_value} />
+            </div>
+          </div>
+
+          {pareto.length > 0 ? (
+            <div>
+              <h2 className="landing-display text-lg font-extrabold text-slate-950">Other Pareto-optimal options</h2>
+              <p className="mt-1 text-xs text-slate-500">
+                These rides are not dominated on both fare and ETA.
+              </p>
+              <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                {pareto.slice(0, 4).map((ride) => (
+                  <RideCard key={ride.id || `${ride.provider}-${ride.vehicle_type}`} ride={ride} />
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          {data.fare_trend ? (
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-slate-700">
+              <p className="font-extrabold text-slate-950">Book now vs wait</p>
+              <p className="mt-1">{data.book_vs_wait}</p>
+              <p className="mt-1 text-xs text-slate-500">
+                Synthetic model trend: fares may {data.fare_trend.direction} (now ₹
+                {Number(data.fare_trend.current_fare).toFixed(0)}, later ₹
+                {Number(data.fare_trend.predicted_fare).toFixed(0)}). {data.fare_trend.disclaimer}
+              </p>
+            </div>
+          ) : null}
         </div>
       ) : (
-        <ComparisonTable rides={rides} />
+        <div className="space-y-4">
+          <ComparisonTable rides={rides} />
+          {recommendedRide ? (
+            <div className="rounded-2xl border border-amber-200 bg-white px-4 py-4">
+              <p className="text-sm font-extrabold text-slate-950">
+                Book the recommended {formatProvider(recommendedRide.provider)} {recommendedRide.vehicle_type}
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                RideWise compares options only. Booking continues on the {formatProvider(recommendedRide.provider)} website.
+              </p>
+              <div className="mt-3">
+                <BookRideButton provider={recommendedRide.provider} />
+              </div>
+            </div>
+          ) : null}
+        </div>
       )}
 
       <div className="mt-6 flex flex-wrap gap-2">
